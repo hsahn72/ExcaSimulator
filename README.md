@@ -58,6 +58,28 @@ Meta Quest 3에서 플레이하는 굴착기 VR 시뮬레이터입니다. 렌더
 3. 에디터 툴바 Play 옆 ▼ 메뉴에서 **VR Preview**를 누릅니다.
 4. 의자에 앉아 정면을 보고 오른손 **A 버튼**을 눌러 운전석 위치를 맞춥니다. (시작 1초 후 한 번 자동으로 맞춥니다.)
 
+## 운전석 모델 불러오기
+
+운전석 내부(프레임, 시트, 콘솔, 조이스틱, 주행 레버, 모니터)는 `Tools/Blender/build_cab.py`가 코드로 만든 모델입니다. FBX 파일은 `Art/Cab/`에 들어 있습니다. 불러오지 않으면 예전 상자 운전석이 대신 나옵니다.
+
+1. 에디터에서 **Tools > Execute Python Script...**를 누르고 `Tools/UE/import_cab.py`를 고릅니다. 메시 6개가 `/Game/Excavator/Cab`에 만들어집니다.
+   - 메뉴가 없으면 **Edit > Plugins**에서 "Python Editor Script Plugin"을 켜고 에디터를 다시 시작합니다.
+   - 스크립트 대신 `Art/Cab` 폴더의 FBX 6개를 Content Browser의 `Excavator/Cab` 폴더로 끌어다 놓아도 됩니다. 이름은 그대로 둡니다.
+2. Play를 다시 누르면 새 운전석이 보이고, 스틱을 움직이면 조이스틱과 주행 레버가 같이 기울어집니다.
+3. 확인할 것: 시트가 앞유리 쪽을 보고 있는지, 모니터가 오른쪽 앞 기둥에 있는지. 반대로 보이면 알려주세요 (FBX 축 변환 문제).
+
+창유리는 기본으로 숨겨 두었습니다. Pawn의 Details 패널 `Excavator|Cab`에서 `bShowCabGlass`를 켜면 보입니다.
+
+치수나 모양을 바꾸려면 `build_cab.py`를 고치고 다시 실행한 뒤 1번을 반복합니다. Blender 4.2 이상이 필요합니다.
+
+```
+blender --background --python Tools/Blender/build_cab.py -- --repo . --preview
+```
+
+| 운전석 시점 | 조작부 | 조이스틱 |
+|---|---|---|
+| ![](Docs/images/cab_operator_view.png) | ![](Docs/images/cab_controls.png) | ![](Docs/images/cab_joystick.png) |
+
 ## 조작법 (ISO 방식)
 
 | 입력 | Quest 컨트롤러 | 키보드 |
@@ -88,5 +110,5 @@ Meta Quest 3에서 플레이하는 굴착기 VR 시뮬레이터입니다. 렌더
 
 - 굴착기는 물리 시뮬레이션이 아닌 키네마틱 방식이라, 땅이나 벽에 막히지 않고 통과합니다. 버킷이 가득 차면 더 파지지 않고 땅을 통과합니다.
 - 굴착기는 지형의 기울기를 따라 기울지 않고 높이만 따라갑니다.
-- 모양은 상자로 만든 임시 모델입니다.
+- 운전석 밖(붐, 암, 버킷, 상부체, 하부체)은 아직 상자로 만든 임시 모델입니다.
 - 손 컨트롤러 모델과 운전석 레버는 아직 표시되지 않습니다.

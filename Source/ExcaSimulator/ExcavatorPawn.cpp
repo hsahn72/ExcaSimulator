@@ -1,5 +1,6 @@
 #include "ExcavatorPawn.h"
 
+#include "CabLayout.h"
 #include "DigTerrain.h"
 #include "EngineUtils.h"
 #include "EnhancedInputComponent.h"
@@ -69,13 +70,26 @@ AExcavatorPawn::AExcavatorPawn()
 	AddPart(TEXT("Counterweight"), SwingPivot, FVector(-185.f, 0.f, 60.f), FVector(50.f, 260.f, 100.f), MidGrey);
 	AddPart(TEXT("ToolBox"), SwingPivot, FVector(60.f, 85.f, 55.f), FVector(140.f, 80.f, 70.f), Yellow);
 
-	// Open-sided cab on the left so the operator can see out.
-	AddPart(TEXT("CabRoof"), SwingPivot, FVector(55.f, -77.f, 200.f), FVector(150.f, 95.f, 8.f), Yellow);
-	AddPart(TEXT("CabBack"), SwingPivot, FVector(-20.f, -77.f, 110.f), FVector(6.f, 95.f, 180.f), Yellow);
-	AddPart(TEXT("CabPostLeft"), SwingPivot, FVector(128.f, -122.f, 110.f), FVector(5.f, 5.f, 180.f), DarkGrey);
-	AddPart(TEXT("CabPostRight"), SwingPivot, FVector(128.f, -32.f, 110.f), FVector(5.f, 5.f, 180.f), DarkGrey);
-	AddPart(TEXT("Seat"), SwingPivot, FVector(-5.f, -77.f, 45.f), FVector(45.f, 50.f, 50.f), DarkGrey);
+	// Cab on the left. The generated meshes are used when they have been
+	// imported; otherwise the open box cab below stands in (see BeginPlay).
+	CabRoot = CreateDefaultSubobject<USceneComponent>(TEXT("CabRoot"));
+	CabRoot->SetupAttachment(SwingPivot);
+	CabRoot->SetRelativeLocation(ExcaCab::OriginInSwing);
+	CabInterior = AddCabMesh(TEXT("CabInterior"), ExcaCab::InteriorPath, FVector::ZeroVector);
+	CabInterior->SetCollisionProfileName(UCollisionProfile::BlockAllDynamic_ProfileName);
+	CabGlass = AddCabMesh(TEXT("CabGlass"), ExcaCab::GlassPath, FVector::ZeroVector);
+	JoystickLeft = AddCabMesh(TEXT("JoystickLeft"), ExcaCab::JoystickLeftPath, ExcaCab::JoystickLeftPivot);
+	JoystickRight = AddCabMesh(TEXT("JoystickRight"), ExcaCab::JoystickRightPath, ExcaCab::JoystickRightPivot);
+	TravelLeverLeft = AddCabMesh(TEXT("TravelLeverLeft"), ExcaCab::TravelLeverLeftPath, ExcaCab::TravelLeverLeftPivot);
+	TravelLeverRight = AddCabMesh(TEXT("TravelLeverRight"), ExcaCab::TravelLeverRightPath, ExcaCab::TravelLeverRightPivot);
 
+	CabBoxParts.Add(AddPart(TEXT("CabRoof"), SwingPivot, FVector(55.f, -77.f, 200.f), FVector(150.f, 95.f, 8.f), Yellow));
+	CabBoxParts.Add(AddPart(TEXT("CabBack"), SwingPivot, FVector(-20.f, -77.f, 110.f), FVector(6.f, 95.f, 180.f), Yellow));
+	CabBoxParts.Add(AddPart(TEXT("CabPostLeft"), SwingPivot, FVector(128.f, -122.f, 110.f), FVector(5.f, 5.f, 180.f), DarkGrey));
+	CabBoxParts.Add(AddPart(TEXT("CabPostRight"), SwingPivot, FVector(128.f, -32.f, 110.f), FVector(5.f, 5.f, 180.f), DarkGrey));
+	CabBoxParts.Add(AddPart(TEXT("Seat"), SwingPivot, FVector(-5.f, -77.f, 45.f), FVector(45.f, 50.f, 50.f), DarkGrey));
+
+	SeatEyeLocation = ExcaCab::OriginInSwing + ExcaCab::EyeLocation;
 	VROrigin = CreateDefaultSubobject<USceneComponent>(TEXT("VROrigin"));
 	VROrigin->SetupAttachment(SwingPivot);
 	VROrigin->SetRelativeLocation(SeatEyeLocation);
@@ -137,9 +151,35 @@ UStaticMeshComponent* AExcavatorPawn::AddPart(FName Name, USceneComponent* Paren
 	return Part;
 }
 
+UStaticMeshComponent* AExcavatorPawn::AddCabMesh(FName Name, const TCHAR* AssetPath, const FVector& CabLocation)
+{
+	// The meshes are optional, so look them up quietly instead of through
+	// ConstructorHelpers, which logs an error when an asset is missing.
+	UStaticMeshComponent* Part = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+	Part->SetupAttachment(CabRoot);
+	Part->SetRelativeLocation(CabLocation);
+	Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Part->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, AssetPath, nullptr, LOAD_NoWarn | LOAD_Quiet));
+	return Part;
+}
+
 void AExcavatorPawn::BeginPlay()
 {
 	Super::BeginPlay();
+
+	const bool bHasCab = CabInterior->GetStaticMesh() != nullptr;
+	for (UStaticMeshComponent* Box : CabBoxParts)
+	{
+		Box->SetVisibility(!bHasCab);
+		Box->SetCollisionEnabled(bHasCab ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
+	}
+	CabRoot->SetVisibility(bHasCab, true);
+	CabGlass->SetVisibility(bHasCab && bShowCabGlass);
+	if (!bHasCab)
+	{
+		CabInterior->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		UE_LOG(LogTemp, Log, TEXT("Cab meshes not imported; using the box cab. Run Tools/UE/import_cab.py."));
+	}
 
 	for (int32 i = 0; i < Parts.Num(); ++i)
 	{
@@ -315,6 +355,7 @@ void AExcavatorPawn::Tick(float DeltaSeconds)
 	const FExcavatorPhysicsState PhysicsState = Physics->GetState();
 
 	ApplyPose(PhysicsState.Joints);
+	UpdateCabControls(DeltaSeconds, LX, LY, RX, RY, ReadAxis(TravelHold) > 0.5f);
 	UpdateTravel(DeltaSeconds, PhysicsState);
 	UpdateDigging(DeltaSeconds);
 	UpdateButtons();
@@ -342,6 +383,23 @@ void AExcavatorPawn::ApplyPose(const FExcavatorJointState& Joints)
 	BoomPivot->SetRelativeRotation(FRotator(Joints.BoomDeg, 0.f, 0.f));
 	ArmPivot->SetRelativeRotation(FRotator(Joints.ArmDeg, 0.f, 0.f));
 	BucketPivot->SetRelativeRotation(FRotator(Joints.BucketDeg, 0.f, 0.f));
+}
+
+void AExcavatorPawn::UpdateCabControls(float DeltaSeconds, float LX, float LY, float RX, float RY, bool bTravel)
+{
+	// The cab controls follow the operator's hands: pushing a stick forward
+	// tips the top forward (negative pitch), pushing it right rolls it right.
+	auto Tilt = [DeltaSeconds](UStaticMeshComponent* Part, float Forward, float Right, float MaxDeg)
+	{
+		const FRotator Target(-Forward * MaxDeg, 0.f, Right * MaxDeg);
+		Part->SetRelativeRotation(FMath::RInterpTo(Part->GetRelativeRotation(), Target, DeltaSeconds, 15.f));
+	};
+	const float J = bTravel ? 0.f : 1.f;
+	const float T = bTravel ? 1.f : 0.f;
+	Tilt(JoystickLeft, LY * J, LX * J, JoystickMaxTilt);
+	Tilt(JoystickRight, RY * J, RX * J, JoystickMaxTilt);
+	Tilt(TravelLeverLeft, LY * T, 0.f, TravelLeverMaxTilt);
+	Tilt(TravelLeverRight, RY * T, 0.f, TravelLeverMaxTilt);
 }
 
 void AExcavatorPawn::UpdateTravel(float DeltaSeconds, const FExcavatorPhysicsState& PhysicsState)

@@ -85,8 +85,21 @@ public:
 	float SpillRate = 1200000.f;
 
 	// Where the operator's eyes should be, relative to the upper structure.
+	// Defaults to the eye point of the generated cab (CabLayout.h).
 	UPROPERTY(EditAnywhere, Category = "Excavator|VR")
-	FVector SeatEyeLocation = FVector(25.f, -77.f, 135.f);
+	FVector SeatEyeLocation;
+
+	// The cab windows. Off by default: the FBX glass imports as an opaque or
+	// lightly translucent material, and the frame alone reads well in VR.
+	UPROPERTY(EditAnywhere, Category = "Excavator|Cab")
+	bool bShowCabGlass = false;
+
+	// Cab joystick and travel lever tilt at full stick, degrees.
+	UPROPERTY(EditAnywhere, Category = "Excavator|Cab")
+	float JoystickMaxTilt = 20.f;
+
+	UPROPERTY(EditAnywhere, Category = "Excavator|Cab")
+	float TravelLeverMaxTilt = 15.f;
 
 	float GetBucketFill() const { return BucketCapacity > 0.f ? BucketLoad / BucketCapacity : 0.f; }
 
@@ -106,6 +119,8 @@ private:
 	void UpdateDigging(float DeltaSeconds);
 	void SendSoilProbe(float DeltaSeconds, const ADigTerrain* T);
 	void UpdateButtons();
+	void UpdateCabControls(float DeltaSeconds, float LX, float LY, float RX, float RY, bool bTravel);
+	UStaticMeshComponent* AddCabMesh(FName Name, const TCHAR* AssetPath, const FVector& CabLocation);
 	void RecenterSeat();
 	ADigTerrain* GetTerrain();
 
@@ -132,6 +147,32 @@ private:
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> BucketSoil;
+
+	// Generated cab (Art/Cab, imported to /Game/Excavator/Cab). When the
+	// meshes are missing, the box cab in CabBoxParts is shown instead.
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<USceneComponent> CabRoot;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> CabInterior;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> CabGlass;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> JoystickLeft;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> JoystickRight;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> TravelLeverLeft;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> TravelLeverRight;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> CabBoxParts;
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USceneComponent> VROrigin;
