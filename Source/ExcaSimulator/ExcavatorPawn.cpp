@@ -66,7 +66,8 @@ AExcavatorPawn::AExcavatorPawn()
 	SwingPivot->SetRelativeLocation(FVector(0.f, 0.f, 55.f));
 
 	AddPart(TEXT("Deck"), SwingPivot, FVector(-20.f, 0.f, 10.f), FVector(300.f, 250.f, 20.f), Yellow);
-	AddPart(TEXT("EngineHouse"), SwingPivot, FVector(-90.f, 0.f, 70.f), FVector(160.f, 250.f, 100.f), Yellow);
+	// Starts behind the cab (cab rear is at X -57, see CabLayout.h).
+	AddPart(TEXT("EngineHouse"), SwingPivot, FVector(-115.f, 0.f, 70.f), FVector(110.f, 250.f, 100.f), Yellow);
 	AddPart(TEXT("Counterweight"), SwingPivot, FVector(-185.f, 0.f, 60.f), FVector(50.f, 260.f, 100.f), MidGrey);
 	AddPart(TEXT("ToolBox"), SwingPivot, FVector(60.f, 85.f, 55.f), FVector(140.f, 80.f, 70.f), Yellow);
 
