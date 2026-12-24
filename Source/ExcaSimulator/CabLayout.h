@@ -11,13 +11,13 @@ namespace ExcaCab
 	inline const FVector OriginInSwing = FVector(39.0f, -77.0f, 20.0f);
 
 	// Operator eye point, cab frame.
-	inline const FVector EyeLocation = FVector(-50.0f, 0.0f, 122.0f);
+	inline const FVector EyeLocation = FVector(-31.2f, 0.0f, 121.0f);
 
 	// Joint pivots, cab frame. The matching meshes have their origin there.
-	inline const FVector JoystickLeftPivot = FVector(-20.0f, -34.0f, 62.0f);
-	inline const FVector JoystickRightPivot = FVector(-20.0f, 34.0f, 62.0f);
-	inline const FVector TravelLeverLeftPivot = FVector(40.0f, -8.0f, 4.0f);
-	inline const FVector TravelLeverRightPivot = FVector(40.0f, 8.0f, 4.0f);
+	inline const FVector JoystickLeftPivot = FVector(8.8f, -34.0f, 62.0f);
+	inline const FVector JoystickRightPivot = FVector(8.8f, 34.0f, 62.0f);
+	inline const FVector TravelLeverLeftPivot = FVector(70.0f, -8.0f, 4.0f);
+	inline const FVector TravelLeverRightPivot = FVector(70.0f, 8.0f, 4.0f);
 
 	// Where Tools/UE/import_cab.py puts the meshes.
 	inline const TCHAR* const InteriorPath = TEXT("/Game/Excavator/Cab/SM_CabInterior.SM_CabInterior");

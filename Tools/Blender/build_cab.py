@@ -57,9 +57,15 @@ REAR_SILL_Z = 100.0
 FRONT_LEAN_LOWER = 2.0   # lean over the lower pane, floor to the split
 FRONT_LEAN_UPPER = 14.0  # lean over the upper pane, split to the top
 
-EYE = (-50.0, 0.0, 122.0)
-JOYSTICK_PIVOTS = {"Left": (-20.0, -34.0, 62.0), "Right": (-20.0, 34.0, 62.0)}
-TRAVEL_PIVOTS = {"Left": (40.0, -8.0, 4.0), "Right": (40.0, 8.0, 4.0)}
+# Seat: the centre of its base sits 3/5 of the floor length back from the
+# front. The consoles, joysticks and eye point move with it.
+SEAT_X = HALF_L - 0.6 * 2 * HALF_L
+BACK_RECLINE = 10.0  # extra backrest recline, degrees, about the cushion's rear edge
+
+EYE = (SEAT_X - 12.0, 0.0, 121.0)
+JOYSTICK_PIVOTS = {"Left": (SEAT_X + 28.0, -34.0, 62.0), "Right": (SEAT_X + 28.0, 34.0, 62.0)}
+# Pedals and travel levers close to the lower windshield.
+TRAVEL_PIVOTS = {"Left": (70.0, -8.0, 4.0), "Right": (70.0, 8.0, 4.0)}
 
 # Photo pixel -> cab cm: x pixels run rear-ward from the front edge at 242,
 # y pixels run down from the roof; 0.351 cm per pixel.
@@ -374,7 +380,7 @@ def build_frame(cab):
 
     # Floor with a ribbed rubber mat.
     cab.box((0, 0, -2), (2 * HALF_L, 2 * HALF_W, 4), trim, bevel=0.5)
-    cab.box((22, 0, 0.5), (120, 2 * HALF_W - 16, 1.0), "M_FloorMat", bevel=0.4)
+    cab.box((26, 0, 0.5), (124, 2 * HALF_W - 16, 1.0), "M_FloorMat", bevel=0.4)
     for i in range(9):
         cab.box((36, -32 + 8 * i, 1.3), (64, 3.2, 0.8), "M_FloorMat", bevel=0.35, segments=1)
 
@@ -469,7 +475,14 @@ def build_rear_wall(cab):
 
 def build_seat_and_consoles(cab):
     trim, fabric, bolster = "M_CabTrim", "M_SeatFabric", "M_SeatBolster"
-    sx = -48.0  # seat reference
+    sx = SEAT_X  # seat reference
+
+    def recline(points):
+        """Tilts backrest points back by BACK_RECLINE about the cushion's rear edge."""
+        a = math.radians(BACK_RECLINE)
+        ox, oz = sx - 20.0, 46.0
+        return [(ox + (x - ox) * math.cos(a) - (z - oz) * math.sin(a),
+                 oz + (x - ox) * math.sin(a) + (z - oz) * math.cos(a)) for x, z in points]
 
     # Suspension: bellows rings on a base, yellow handles in front.
     cab.box((sx, 0, 3), (40, 44, 4), trim, bevel=1.0)
@@ -491,17 +504,18 @@ def build_seat_and_consoles(cab):
         cab.profile([bolster_cushion], 'XZ', y, 9, bolster, bevel=3.5)
 
     # Backrest: lumbar curve at the front, slight recline.
-    back = fillet([(sx - 22, 46), (sx - 12, 47), (sx - 9, 60), (sx - 10, 80), (sx - 14, 100),
+    back = recline(fillet([(sx - 22, 46), (sx - 12, 47), (sx - 9, 60), (sx - 10, 80), (sx - 14, 100),
                    (sx - 17, 112), (sx - 29, 112), (sx - 30, 80), (sx - 27, 48)],
-                  [3, 3, 8, 10, 8, 6, 6, 10, 3])
+                  [3, 3, 8, 10, 8, 6, 6, 10, 3]))
     cab.profile([back], 'XZ', 0, 40, fabric, bevel=4.0)
     back_bolster = [(x + 1.5, z) for x, z in back]
     for y in (-21.5, 21.5):
         cab.profile([back_bolster], 'XZ', y, 9, bolster, bevel=3.5)
-    head = fillet([(sx - 18, 116), (sx - 17, 130), (sx - 29, 131), (sx - 29, 116)], 4)
+    head = recline(fillet([(sx - 18, 116), (sx - 17, 130), (sx - 29, 131), (sx - 29, 116)], 4))
     cab.profile([head], 'XZ', 0, 28, fabric, bevel=3.0)
     for y in (-9.0, 9.0):
-        cab.cylinder((sx - 22, y, 110), (sx - 22.5, y, 117), 0.9, "M_Metal", segments=10)
+        (x0, z0), (x1, z1) = recline([(sx - 22, 110), (sx - 22.5, 117)])
+        cab.cylinder((x0, y, z0), (x1, y, z1), 0.9, "M_Metal", segments=10)
     for y in (-24.0, 24.0):
         cab.box((sx - 12, y, 45), (8, 3, 3), "M_Rubber", bevel=0.8)
 
