@@ -60,6 +60,7 @@ FRONT_LEAN_UPPER = 14.0  # lean over the upper pane, split to the top
 # Seat: the centre of its base sits 3/5 of the floor length back from the
 # front. The consoles, joysticks and eye point move with it.
 SEAT_X = HALF_L - 0.6 * 2 * HALF_L
+SEAT_BASE_STRETCH = 1.3  # seat base plates, front to back
 BACK_RECLINE = 10.0  # extra backrest recline, degrees, about the cushion's rear edge
 
 EYE = (SEAT_X - 12.0, 0.0, 121.0)
@@ -485,13 +486,16 @@ def build_seat_and_consoles(cab):
                  oz + (x - ox) * math.sin(a) + (z - oz) * math.cos(a)) for x, z in points]
 
     # Suspension: bellows rings on a base, yellow handles in front.
-    cab.box((sx, 0, 3), (40, 44, 4), trim, bevel=1.0)
+    # Base plates and bellows are SEAT_BASE_STRETCH longer front to back.
+    k = SEAT_BASE_STRETCH
+    cab.box((sx, 0, 3), (40 * k, 44, 4), trim, bevel=1.0)
     for i in range(5):
-        cab.box((sx, 0, 7 + 4 * i), (36 - i % 2 * 3, 40 - i % 2 * 3, 3.6), "M_Rubber", bevel=1.6, segments=3)
-    cab.box((sx, 0, 29), (44, 46, 4), trim, bevel=1.0)
-    cab.box((sx + 24, 0, 31), (6, 30, 3), "M_Accent", bevel=1.2, segments=3)
+        cab.box((sx, 0, 7 + 4 * i), ((36 - i % 2 * 3) * k, 40 - i % 2 * 3, 3.6), "M_Rubber", bevel=1.6, segments=3)
+    cab.box((sx, 0, 29), (44 * k, 46, 4), trim, bevel=1.0)
+    front = 22 * k
+    cab.box((sx + front + 2, 0, 31), (6, 30, 3), "M_Accent", bevel=1.2, segments=3)
     for y in (-8.0, 8.0):
-        cab.box((sx + 23, y, 35), (3, 6, 4), "M_Accent", bevel=1.0)
+        cab.box((sx + front + 1, y, 35), (3, 6, 4), "M_Accent", bevel=1.0)
     cab.cylinder((sx + 10, -24, 28), (sx + 10, -27, 28), 3.0, "M_Accent", segments=10)
 
     # Cushion: side profile with a raised front edge, extruded across.
@@ -539,14 +543,77 @@ def build_seat_and_consoles(cab):
             cab.cylinder((px - 32, y, jz - 7), (px - 32, y, jz - 4), 3.2, "M_CabTrim", segments=24)
             cab.cylinder((px - 32, y, jz - 4), (px - 32, y, jz - 3), 2.4, "M_Metal", segments=24)
 
-    # Monitor: portrait touch screen on an arm at the right front.
-    mon_rot = ue_rotation(yaw=-25.0, pitch=-10.0)
-    mon_center = (64, 33, 104)
-    cab.box(mon_center, (3, 17, 26), trim, bevel=1.5, segments=3, rot=mon_rot)
-    screen_center = Vector(mon_center) + ue_rotation_ue(yaw=-25.0, pitch=-10.0) @ Vector((-1.6, 0.0, 0.0))
-    cab.box(screen_center, (0.5, 14, 22), "M_Screen", bevel=0.3, segments=1, rot=mon_rot)
-    cab.cylinder((66, 34, 90), (66, 34, 72), 1.8, "M_Metal", segments=12)
-    cab.box((68, 36, 66), (14, 14, 12), trim, bevel=2.0, segments=3)
+    build_right_front(cab)
+
+
+def build_right_front(cab):
+    """Air duct column on the front-right pillar with a round vent, the
+    monitor above it, and the control panel and duct along the right
+    window (from the review and product photos)."""
+    trim, panel = "M_CabTrim", "M_InteriorPanel"
+    y_in = HALF_W - SIDE_T          # inner face of the right side frame
+
+    def vent(center, radius, facing_yaw):
+        """Round directional air vent: bezel, recessed louvres, nozzle hub."""
+        d = ue_rotation_ue(yaw=facing_yaw) @ Vector((1.0, 0.0, 0.0))
+        c = Vector(center)
+        cab.cylinder(c - d * 1.0, c + d * 1.2, radius, trim, segments=28)
+        cab.cylinder(c + d * 1.2, c + d * 1.6, radius * 0.82, "M_Rubber", segments=28)
+        for i in range(3):
+            z = (i - 1) * radius * 0.45
+            cab.box(tuple(c + d * 1.3 + Vector((0, 0, z))), (0.6, radius * 1.5, 0.5), trim, bevel=0.15,
+                    segments=1, rot=ue_rotation(yaw=facing_yaw))
+        cab.cylinder(c + d * 1.3, c + d * 2.2, radius * 0.25, trim, segments=16)
+
+    # Duct column in the front-right corner, from the floor up the pillar.
+    col_x, col_y = HALF_L - 16.0, y_in - 7.0
+    col_top = 96.0
+    column = fillet([(col_x - 7, 2), (col_x + 6, 2), (col_x + 6, col_top - 4), (col_x + 2, col_top),
+                     (col_x - 7, col_top)], [2, 2, 3, 3, 4])
+    cab.profile([column], 'XZ', col_y, 13, panel, bevel=2.0)
+    # The vent at the top of the column faces the operator.
+    vent((col_x - 7.5, col_y, col_top - 9), 5.0, 180.0 - 20.0)
+    # A second, lower vent aimed at the floor and legs.
+    vent((col_x - 7.5, col_y, 24.0), 4.0, 180.0 - 30.0)
+
+    # Monitor above the duct, on a short bracket off the pillar.
+    yaw, pitch = 180.0 - 25.0, 8.0
+    mon_center = Vector((col_x - 4, col_y - 1, col_top + 18))
+    mon_rot_ue = ue_rotation_ue(yaw=yaw, pitch=pitch)
+    mon_rot = ue_rotation(yaw=yaw, pitch=pitch)
+    cab.box(tuple(mon_center), (3, 17, 26), trim, bevel=1.5, segments=3, rot=mon_rot)
+    cab.box(tuple(mon_center + mon_rot_ue @ Vector((1.6, 0.0, 0.0))), (0.5, 14, 22), "M_Screen",
+            bevel=0.3, segments=1, rot=mon_rot)
+    cab.box((col_x - 1, col_y, col_top + 2), (6, 6, 5), trim, bevel=1.2)
+    cab.cylinder((col_x - 1, col_y, col_top + 4), tuple(mon_center + mon_rot_ue @ Vector((-2.0, 0.0, -6.0))),
+                 1.4, "M_Metal", segments=12)
+
+    # Control panel along the right window, ahead of the right console:
+    # a housing with a sloped switch face toward the seat.
+    jx, _, jz = JOYSTICK_PIVOTS["Right"]
+    x0, x1 = jx + 14.0, col_x - 8.0
+    py = y_in - 6.0
+    housing = fillet([(x0, 2), (x1, 2), (x1, 50), (x1 - 4, 58), (x0 + 4, 66), (x0, 66)], [2, 2, 3, 4, 4, 2])
+    cab.profile([housing], 'XZ', py, 12, trim, bevel=1.8)
+    slope = math.degrees(math.atan2(66 - 58, (x1 - 4) - (x0 + 4)))
+    face_rot = ue_rotation(pitch=-slope)
+    for i in range(6):
+        t = (i + 0.5) / 6
+        x = x0 + 4 + t * ((x1 - 4) - (x0 + 4))
+        z = 66 + t * (58 - 66) + 1.0
+        for j, yy in enumerate((-3.0, 1.0)):
+            mat = "M_Button" if (i, j) == (0, 0) else ("M_Accent" if (i, j) == (3, 1) else "M_Rubber")
+            cab.box((x, py + yy, z), (3.0, 3.0, 1.4), mat, bevel=0.5, rot=face_rot)
+    # Two rotary knobs and a key switch at the rear of the panel.
+    for i, y in enumerate((-3.5, 1.5)):
+        cab.cylinder((x0 + 3, py + y, 66), (x0 + 3, py + y, 68.5), 1.5, "M_CabTrim", segments=16)
+    cab.cylinder((x0 + 9, py - 1, 64), (x0 + 9, py - 1, 66.5), 1.0, "M_Metal", segments=12)
+
+    # Duct along the right side wall under the window, with a round vent
+    # facing across the cab.
+    duct = fillet([(x0 - 6, 70), (x1, 70), (x1, 78), (x0 - 6, 78)], 3)
+    cab.profile([duct], 'XZ', y_in - 3.0, 6, panel, bevel=1.5)
+    vent(((x0 + x1) / 2, y_in - 6.2, 74), 3.2, -90.0)
 
 
 def build_glass(glass):
