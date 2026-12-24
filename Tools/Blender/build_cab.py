@@ -52,7 +52,10 @@ SIDE_T = 6.0      # side frame thickness
 POST = SIDE_T
 FRONT_SPLIT_Z = 70.0
 REAR_SILL_Z = 100.0
-FRONT_LEAN = 10.0  # the front leans back this far over the cab height
+# The front pillars stand almost upright below the windshield split, then
+# bend back above it (traced from the photos).
+FRONT_LEAN_LOWER = 2.0   # lean over the lower pane, floor to the split
+FRONT_LEAN_UPPER = 14.0  # lean over the upper pane, split to the top
 
 EYE = (-50.0, 0.0, 122.0)
 JOYSTICK_PIVOTS = {"Left": (-20.0, -34.0, 62.0), "Right": (-20.0, 34.0, 62.0)}
@@ -68,8 +71,21 @@ def from_photo(px, py):
 
 
 def front_x(z):
-    """X of the front face at height z (the front leans back)."""
-    return HALF_L - FRONT_LEAN * z / HEIGHT
+    """X of the front face at height z: nearly upright up to the split,
+    leaning back more above it."""
+    if z <= FRONT_SPLIT_Z:
+        return HALF_L - FRONT_LEAN_LOWER * z / FRONT_SPLIT_Z
+    return HALF_L - FRONT_LEAN_LOWER - FRONT_LEAN_UPPER * (z - FRONT_SPLIT_Z) / (HEIGHT - FRONT_SPLIT_Z)
+
+
+def front_pitch(z):
+    """Pitch in degrees of the front face at height z (the split bar takes
+    the mean of the two panes)."""
+    lower = math.degrees(math.atan2(FRONT_LEAN_LOWER, FRONT_SPLIT_Z))
+    upper = math.degrees(math.atan2(FRONT_LEAN_UPPER, HEIGHT - FRONT_SPLIT_Z))
+    if abs(z - FRONT_SPLIT_Z) < 1e-6:
+        return (lower + upper) / 2
+    return lower if z < FRONT_SPLIT_Z else upper
 
 
 # Window outlines in the side plane (X, Z), traced from the photo.
@@ -333,8 +349,9 @@ def make_materials():
 def side_outline():
     """Side silhouette of one side frame: rounded front-top corner, the
     front leaning back, a tighter rear-top corner."""
-    return fillet([(-HALF_L, 0.0), (HALF_L, 0.0), (front_x(HEIGHT), HEIGHT), (-HALF_L, HEIGHT)],
-                  [2.0, 2.0, 18.0, 10.0])
+    return fillet([(-HALF_L, 0.0), (HALF_L, 0.0), (front_x(FRONT_SPLIT_Z), FRONT_SPLIT_Z),
+                   (front_x(HEIGHT), HEIGHT), (-HALF_L, HEIGHT)],
+                  [2.0, 2.0, 12.0, 18.0, 10.0])
 
 
 def window_loops(side):
@@ -373,10 +390,10 @@ def build_frame(cab):
         cab.profile([fillet(pillar_inner, radii)], 'XZ', sy * (HALF_W - SIDE_T - 1.0), 2.0, panel, bevel=0.6)
 
     # Front: sill, the 70/30 split bar and the header, leaning with the face.
-    lean = ue_rotation(pitch=math.degrees(math.atan2(FRONT_LEAN, HEIGHT)))
     span = 2 * HALF_W - 2 * SIDE_T + 1
     for z, h in ((3.0, 6.0), (FRONT_SPLIT_Z, 4.0), (HEIGHT - 6.0, 12.0)):
-        cab.box((front_x(z) - 3, 0, z), (6, span, h), frame, bevel=1.5, segments=2, rot=lean)
+        cab.box((front_x(z) - 3, 0, z), (6, span, h), frame, bevel=1.5, segments=2,
+                rot=ue_rotation(pitch=front_pitch(z)))
 
     # Rear wall with the rear window.
     rear_window = fillet([(-HALF_W + 12, REAR_SILL_Z), (HALF_W - 12, REAR_SILL_Z),
@@ -409,8 +426,8 @@ def build_frame(cab):
     build_rear_wall(cab)
 
     # Wiper on the upper windshield.
-    wx = front_x(90) + 1.5
-    cab.cylinder((wx, 30, 76), (wx - 3, 4, 150), 0.6, "M_Metal", segments=8)
+    wx = front_x(76) + 1.5
+    cab.cylinder((wx, 30, 76), (front_x(150) + 1.5, 4, 150), 0.6, "M_Metal", segments=8)
     cab.box((wx, 31, 75), (3, 4, 4), "M_Rubber", bevel=0.8)
 
 
@@ -523,11 +540,11 @@ def build_glass(glass):
     for side, sy in (("Left", -1), ("Right", 1)):
         for loop in window_loops(side):
             glass.profile([loop], 'XZ', sy * y_side, 0.6, g, bevel=0.0, smooth=False)
-    lean = ue_rotation(pitch=math.degrees(math.atan2(FRONT_LEAN, HEIGHT)))
     span = 2 * HALF_W - 2 * SIDE_T
     for z0, z1 in ((6.0, FRONT_SPLIT_Z - 2), (FRONT_SPLIT_Z + 2, HEIGHT - 12)):
         zc = (z0 + z1) / 2
-        glass.box((front_x(zc) - 3, 0, zc), (0.6, span, z1 - z0), g, bevel=0, rot=lean, smooth=False)
+        glass.box((front_x(zc) - 3, 0, zc), (0.6, span, z1 - z0), g, bevel=0,
+                  rot=ue_rotation(pitch=front_pitch(zc)), smooth=False)
     rear_window = fillet([(-HALF_W + 12, REAR_SILL_Z), (HALF_W - 12, REAR_SILL_Z),
                           (HALF_W - 12, HEIGHT - 10), (-HALF_W + 12, HEIGHT - 10)], 8)
     glass.profile([rear_window], 'YZ', -HALF_L + 2, 0.6, g, bevel=0.0, smooth=False)
