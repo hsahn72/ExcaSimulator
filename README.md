@@ -82,6 +82,18 @@ blender --background --python Tools/Blender/build_cab.py -- --repo . --preview
 |---|---|---|---|
 | ![](Docs/images/cab_operator_view.png) | ![](Docs/images/cab_rear_view.png) | ![](Docs/images/cab_controls.png) | ![](Docs/images/cab_outside.png) |
 
+## 굴착기 본체 모델 불러오기
+
+하부체(트랙, 스프로킷, 아이들러, 롤러, 선회 베어링), 상부체(선회 프레임, 엔진 후드, 카운터웨이트, 연료/공구함, 붐 풋), 붐, 암, 버켓, 유압 실린더 4개는 `Tools/Blender/build_machine.py`가 만듭니다. FBX 파일은 `Art/Machine/`에 있고, 관절 위치와 실린더 핀은 `Source/ExcaSimulator/MachineLayout.h`에 같이 써집니다.
+
+1. 운전석과 같은 `Tools/UE/import_cab.py`를 실행하면 메시 13개가 `/Game/Excavator/Machine`에 함께 만들어집니다.
+2. Play를 누르면 상자 본체 대신 새 본체가 보입니다. 실린더는 매 프레임 두 핀 사이로 다시 맞춰지므로, 붐/암/버켓을 움직이면 로드가 늘었다 줄었다 합니다.
+3. 상자 본체는 보이지 않는 충돌체로 그대로 남습니다.
+
+```
+blender --background --python Tools/Blender/build_machine.py -- --repo .
+```
+
 ## 조작법 (ISO 방식)
 
 | 입력 | Quest 컨트롤러 | 키보드 |

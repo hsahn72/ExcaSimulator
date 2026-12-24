@@ -121,6 +121,9 @@ private:
 	void UpdateButtons();
 	void UpdateCabControls(float DeltaSeconds, float LX, float LY, float RX, float RY, bool bTravel);
 	UStaticMeshComponent* AddCabMesh(FName Name, const TCHAR* AssetPath, const FVector& CabLocation);
+	UStaticMeshComponent* AddMachineMesh(FName Name, const TCHAR* AssetPath, USceneComponent* Parent);
+	USceneComponent* GetLink(uint8 Link) const;
+	void UpdateCylinders();
 	void RecenterSeat();
 	ADigTerrain* GetTerrain();
 
@@ -173,6 +176,35 @@ private:
 
 	UPROPERTY()
 	TArray<TObjectPtr<UStaticMeshComponent>> CabBoxParts;
+
+	// Generated body meshes (Art/Machine, imported to /Game/Excavator/Machine).
+	// When they are missing, the box parts in MachineBoxParts are shown
+	// instead; the boxes stay as invisible collision either way.
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> UndercarriageMesh;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> UpperMesh;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> BoomMesh;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> ArmMesh;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> BucketMesh;
+
+	// Hydraulic cylinders, one barrel and one rod per entry of
+	// ExcaMachine::Cylinders, re-aimed between their pins every frame.
+	UPROPERTY(VisibleAnywhere)
+	TArray<TObjectPtr<UStaticMeshComponent>> CylinderBarrels;
+
+	UPROPERTY(VisibleAnywhere)
+	TArray<TObjectPtr<UStaticMeshComponent>> CylinderRods;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> MachineBoxParts;
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USceneComponent> VROrigin;

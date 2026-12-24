@@ -12,6 +12,7 @@
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "KinematicExcavatorPhysics.h"
+#include "MachineLayout.h"
 #include "SoilClump.h"
 #include "Camera/CameraComponent.h"
 #include "Components/BoxComponent.h"
@@ -56,20 +57,20 @@ AExcavatorPawn::AExcavatorPawn()
 	Undercarriage->SetCollisionProfileName(UCollisionProfile::BlockAllDynamic_ProfileName);
 	RootComponent = Undercarriage;
 
-	AddPart(TEXT("TrackLeft"), Undercarriage, FVector(0.f, -110.f, 0.f), FVector(450.f, 60.f, 90.f), DarkGrey);
-	AddPart(TEXT("TrackRight"), Undercarriage, FVector(0.f, 110.f, 0.f), FVector(450.f, 60.f, 90.f), DarkGrey);
-	AddPart(TEXT("Frame"), Undercarriage, FVector(0.f, 0.f, 10.f), FVector(300.f, 160.f, 50.f), MidGrey);
+	MachineBoxParts.Add(AddPart(TEXT("TrackLeft"), Undercarriage, FVector(0.f, -110.f, 0.f), FVector(450.f, 60.f, 90.f), DarkGrey));
+	MachineBoxParts.Add(AddPart(TEXT("TrackRight"), Undercarriage, FVector(0.f, 110.f, 0.f), FVector(450.f, 60.f, 90.f), DarkGrey));
+	MachineBoxParts.Add(AddPart(TEXT("Frame"), Undercarriage, FVector(0.f, 0.f, 10.f), FVector(300.f, 160.f, 50.f), MidGrey));
 
 	// Upper structure. Pivot sits 1 m above the ground.
 	SwingPivot = CreateDefaultSubobject<USceneComponent>(TEXT("SwingPivot"));
 	SwingPivot->SetupAttachment(Undercarriage);
 	SwingPivot->SetRelativeLocation(FVector(0.f, 0.f, 55.f));
 
-	AddPart(TEXT("Deck"), SwingPivot, FVector(-20.f, 0.f, 10.f), FVector(300.f, 250.f, 20.f), Yellow);
+	MachineBoxParts.Add(AddPart(TEXT("Deck"), SwingPivot, FVector(-20.f, 0.f, 10.f), FVector(300.f, 250.f, 20.f), Yellow));
 	// Starts behind the cab (cab rear is at X -57, see CabLayout.h).
-	AddPart(TEXT("EngineHouse"), SwingPivot, FVector(-115.f, 0.f, 70.f), FVector(110.f, 250.f, 100.f), Yellow);
-	AddPart(TEXT("Counterweight"), SwingPivot, FVector(-185.f, 0.f, 60.f), FVector(50.f, 260.f, 100.f), MidGrey);
-	AddPart(TEXT("ToolBox"), SwingPivot, FVector(60.f, 85.f, 55.f), FVector(140.f, 80.f, 70.f), Yellow);
+	MachineBoxParts.Add(AddPart(TEXT("EngineHouse"), SwingPivot, FVector(-115.f, 0.f, 70.f), FVector(110.f, 250.f, 100.f), Yellow));
+	MachineBoxParts.Add(AddPart(TEXT("Counterweight"), SwingPivot, FVector(-185.f, 0.f, 60.f), FVector(50.f, 260.f, 100.f), MidGrey));
+	MachineBoxParts.Add(AddPart(TEXT("ToolBox"), SwingPivot, FVector(60.f, 85.f, 55.f), FVector(140.f, 80.f, 70.f), Yellow));
 
 	// Cab on the left. The generated meshes are used when they have been
 	// imported; otherwise the open box cab below stands in (see BeginPlay).
@@ -103,25 +104,25 @@ AExcavatorPawn::AExcavatorPawn()
 	BoomPivot = CreateDefaultSubobject<USceneComponent>(TEXT("BoomPivot"));
 	BoomPivot->SetupAttachment(SwingPivot);
 	BoomPivot->SetRelativeLocation(FVector(110.f, 30.f, 50.f));
-	AddPart(TEXT("Boom"), BoomPivot, FVector(BoomLength * 0.5f, 0.f, 0.f), FVector(BoomLength, 50.f, 60.f), Yellow);
+	MachineBoxParts.Add(AddPart(TEXT("Boom"), BoomPivot, FVector(BoomLength * 0.5f, 0.f, 0.f), FVector(BoomLength, 50.f, 60.f), Yellow));
 
 	ArmPivot = CreateDefaultSubobject<USceneComponent>(TEXT("ArmPivot"));
 	ArmPivot->SetupAttachment(BoomPivot);
 	ArmPivot->SetRelativeLocation(FVector(BoomLength, 0.f, 0.f));
-	AddPart(TEXT("Arm"), ArmPivot, FVector(ArmLength * 0.5f, 0.f, 0.f), FVector(ArmLength, 40.f, 40.f), Yellow);
+	MachineBoxParts.Add(AddPart(TEXT("Arm"), ArmPivot, FVector(ArmLength * 0.5f, 0.f, 0.f), FVector(ArmLength, 40.f, 40.f), Yellow));
 
 	// Bucket frame: X runs from the pin to the cutting edge, the opening faces -Z.
 	BucketPivot = CreateDefaultSubobject<USceneComponent>(TEXT("BucketPivot"));
 	BucketPivot->SetupAttachment(ArmPivot);
 	BucketPivot->SetRelativeLocation(FVector(ArmLength, 0.f, 0.f));
-	AddPart(TEXT("BucketBack"), BucketPivot, FVector(60.f, 0.f, -3.f), FVector(120.f, 100.f, 6.f), Steel);
-	AddPart(TEXT("BucketTop"), BucketPivot, FVector(3.f, 0.f, -30.f), FVector(6.f, 100.f, 60.f), Steel);
-	AddPart(TEXT("BucketSideLeft"), BucketPivot, FVector(55.f, -48.f, -28.f), FVector(110.f, 4.f, 56.f), Steel);
-	AddPart(TEXT("BucketSideRight"), BucketPivot, FVector(55.f, 48.f, -28.f), FVector(110.f, 4.f, 56.f), Steel);
+	MachineBoxParts.Add(AddPart(TEXT("BucketBack"), BucketPivot, FVector(60.f, 0.f, -3.f), FVector(120.f, 100.f, 6.f), Steel));
+	MachineBoxParts.Add(AddPart(TEXT("BucketTop"), BucketPivot, FVector(3.f, 0.f, -30.f), FVector(6.f, 100.f, 60.f), Steel));
+	MachineBoxParts.Add(AddPart(TEXT("BucketSideLeft"), BucketPivot, FVector(55.f, -48.f, -28.f), FVector(110.f, 4.f, 56.f), Steel));
+	MachineBoxParts.Add(AddPart(TEXT("BucketSideRight"), BucketPivot, FVector(55.f, 48.f, -28.f), FVector(110.f, 4.f, 56.f), Steel));
 	for (int32 Tooth = 0; Tooth < 4; ++Tooth)
 	{
-		AddPart(*FString::Printf(TEXT("BucketTooth%d"), Tooth), BucketPivot,
-			FVector(122.f, -36.f + Tooth * 24.f, -6.f), FVector(12.f, 8.f, 8.f), DarkGrey);
+		MachineBoxParts.Add(AddPart(*FString::Printf(TEXT("BucketTooth%d"), Tooth), BucketPivot,
+			FVector(122.f, -36.f + Tooth * 24.f, -6.f), FVector(12.f, 8.f, 8.f), DarkGrey));
 	}
 
 	BucketTip = CreateDefaultSubobject<USceneComponent>(TEXT("BucketTip"));
@@ -131,6 +132,18 @@ AExcavatorPawn::AExcavatorPawn()
 	BucketCavity = CreateDefaultSubobject<USceneComponent>(TEXT("BucketCavity"));
 	BucketCavity->SetupAttachment(BucketPivot);
 	BucketCavity->SetRelativeLocation(FVector(55.f, 0.f, -28.f));
+
+	// Generated body meshes; each mesh's origin is the component it hangs on.
+	UndercarriageMesh = AddMachineMesh(TEXT("UndercarriageMesh"), ExcaMachine::UndercarriagePath, Undercarriage);
+	UpperMesh = AddMachineMesh(TEXT("UpperMesh"), ExcaMachine::UpperPath, SwingPivot);
+	BoomMesh = AddMachineMesh(TEXT("BoomMesh"), ExcaMachine::BoomPath, BoomPivot);
+	ArmMesh = AddMachineMesh(TEXT("ArmMesh"), ExcaMachine::ArmPath, ArmPivot);
+	BucketMesh = AddMachineMesh(TEXT("BucketMesh"), ExcaMachine::BucketPath, BucketPivot);
+	for (const ExcaMachine::FCylinder& Cyl : ExcaMachine::Cylinders)
+	{
+		CylinderBarrels.Add(AddMachineMesh(*FString::Printf(TEXT("%sBarrel"), Cyl.Name), Cyl.BarrelPath, SwingPivot));
+		CylinderRods.Add(AddMachineMesh(*FString::Printf(TEXT("%sRod"), Cyl.Name), Cyl.RodPath, SwingPivot));
+	}
 
 	BucketSoil = AddPart(TEXT("BucketSoil"), BucketCavity, FVector::ZeroVector, FVector(100.f, 88.f, 50.f), ExcaAssets::SoilColor);
 	BucketSoil->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -164,6 +177,44 @@ UStaticMeshComponent* AExcavatorPawn::AddCabMesh(FName Name, const TCHAR* AssetP
 	return Part;
 }
 
+UStaticMeshComponent* AExcavatorPawn::AddMachineMesh(FName Name, const TCHAR* AssetPath, USceneComponent* Parent)
+{
+	UStaticMeshComponent* Part = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+	Part->SetupAttachment(Parent);
+	Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Part->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, AssetPath, nullptr, LOAD_NoWarn | LOAD_Quiet));
+	return Part;
+}
+
+USceneComponent* AExcavatorPawn::GetLink(uint8 Link) const
+{
+	switch (static_cast<ExcaMachine::ELink>(Link))
+	{
+	case ExcaMachine::ELink::Boom: return BoomPivot;
+	case ExcaMachine::ELink::Arm: return ArmPivot;
+	case ExcaMachine::ELink::Bucket: return BucketPivot;
+	default: return SwingPivot;
+	}
+}
+
+void AExcavatorPawn::UpdateCylinders()
+{
+	// Every pin axis is parallel to the swing frame's Y, so each cylinder
+	// lies in a plane of constant Y there: aim X from pin to pin, keep Y.
+	const FTransform& Swing = SwingPivot->GetComponentTransform();
+	for (int32 i = 0; i < CylinderBarrels.Num(); ++i)
+	{
+		const ExcaMachine::FCylinder& Cyl = ExcaMachine::Cylinders[i];
+		const FVector Base = Swing.InverseTransformPosition(
+			GetLink(static_cast<uint8>(Cyl.BaseLink))->GetComponentTransform().TransformPosition(Cyl.BasePin));
+		const FVector RodEnd = Swing.InverseTransformPosition(
+			GetLink(static_cast<uint8>(Cyl.RodLink))->GetComponentTransform().TransformPosition(Cyl.RodPin));
+		const FRotator Aim = FRotationMatrix::MakeFromXY(RodEnd - Base, FVector::YAxisVector).Rotator();
+		CylinderBarrels[i]->SetRelativeLocationAndRotation(Base, Aim);
+		CylinderRods[i]->SetRelativeLocationAndRotation(RodEnd, Aim);
+	}
+}
+
 void AExcavatorPawn::BeginPlay()
 {
 	Super::BeginPlay();
@@ -182,6 +233,16 @@ void AExcavatorPawn::BeginPlay()
 		UE_LOG(LogTemp, Log, TEXT("Cab meshes not imported; using the box cab. Run Tools/UE/import_cab.py."));
 	}
 
+	const bool bHasMachine = UpperMesh->GetStaticMesh() != nullptr;
+	for (UStaticMeshComponent* Box : MachineBoxParts)
+	{
+		Box->SetVisibility(!bHasMachine);
+	}
+	if (!bHasMachine)
+	{
+		UE_LOG(LogTemp, Log, TEXT("Machine meshes not imported; using the box machine. Run Tools/UE/import_cab.py."));
+	}
+
 	for (int32 i = 0; i < Parts.Num(); ++i)
 	{
 		Parts[i]->SetMaterial(0, ExcaAssets::MakeColor(BaseMaterial, this, PartColors[i]));
@@ -189,6 +250,7 @@ void AExcavatorPawn::BeginPlay()
 	SyncPhysicsParams();
 	Physics->Reset(InitialPose);
 	ApplyPose(InitialPose);
+	UpdateCylinders();
 	bHasPrevTip = false;
 }
 
@@ -356,6 +418,7 @@ void AExcavatorPawn::Tick(float DeltaSeconds)
 	const FExcavatorPhysicsState PhysicsState = Physics->GetState();
 
 	ApplyPose(PhysicsState.Joints);
+	UpdateCylinders();
 	UpdateCabControls(DeltaSeconds, LX, LY, RX, RY, ReadAxis(TravelHold) > 0.5f);
 	UpdateTravel(DeltaSeconds, PhysicsState);
 	UpdateDigging(DeltaSeconds);
