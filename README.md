@@ -76,9 +76,11 @@ Meta Quest 3에서 플레이하는 굴착기 VR 시뮬레이터입니다. 렌더
 blender --background --python Tools/Blender/build_cab.py -- --repo . --preview
 ```
 
-| 운전석 시점 | 조작부 | 조이스틱 |
-|---|---|---|
-| ![](Docs/images/cab_operator_view.png) | ![](Docs/images/cab_controls.png) | ![](Docs/images/cab_joystick.png) |
+생김새는 현행 20톤급 Cat 320 운전석 사진(검은 프레임, 밝은 회색 내장재, 세로형 모니터, T자 주행 레버)을 참고했습니다. 로고는 넣지 않았습니다.
+
+| 운전석 시점 | 앞에서 본 시트 | 조작부 | 바깥 |
+|---|---|---|---|
+| ![](Docs/images/cab_operator_view.png) | ![](Docs/images/cab_rear_view.png) | ![](Docs/images/cab_controls.png) | ![](Docs/images/cab_outside.png) |
 
 ## 조작법 (ISO 방식)
 

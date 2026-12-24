@@ -48,22 +48,33 @@ POST = 7.0        # pillar section
 BELT_Z = 70.0     # top of the side panels
 FRONT_SPLIT_Z = 76.0
 REAR_SILL_Z = 105.0
+DOOR_REAR = -36.0      # rear edge of the left door
+REAR_PILLAR_W = 22.0   # the wide, rounded rear pillars
 
-EYE = (-42.0, 0.0, 122.0)
-JOYSTICK_PIVOTS = {"Left": (-14.0, -35.0, 61.0), "Right": (-14.0, 35.0, 61.0)}
-TRAVEL_PIVOTS = {"Left": (30.0, -11.0, 22.0), "Right": (30.0, 11.0, 22.0)}
+EYE = (-40.0, 0.0, 122.0)
+JOYSTICK_PIVOTS = {"Left": (-12.0, -34.0, 63.0), "Right": (-12.0, 34.0, 63.0)}
+TRAVEL_PIVOTS = {"Left": (48.0, -8.0, 4.0), "Right": (48.0, 8.0, 4.0)}
 
+# Look follows photos of a current 20 t class cab (Cat 320 review images):
+# gloss black frame and roof, light grey interior panels, dark consoles and
+# seat, yellow seat adjustment handles. No logos.
 # name: (base colour (linear), metallic, roughness, alpha)
 MATERIALS = {
-    "M_CabPaint": ((0.80, 0.45, 0.02), 0.0, 0.45, 1.0),
-    "M_CabTrim":  ((0.035, 0.037, 0.04), 0.0, 0.70, 1.0),
-    "M_Rubber":   ((0.012, 0.012, 0.012), 0.0, 0.90, 1.0),
-    "M_SeatFabric": ((0.025, 0.027, 0.032), 0.0, 0.95, 1.0),
-    "M_Metal":    ((0.55, 0.56, 0.58), 1.0, 0.35, 1.0),
-    "M_Screen":   ((0.01, 0.03, 0.05), 0.0, 0.15, 1.0),
-    "M_Button":   ((0.60, 0.06, 0.03), 0.0, 0.40, 1.0),
-    "M_Glass":    ((0.55, 0.65, 0.65), 0.0, 0.05, 0.15),
+    "M_CabFrame":      ((0.012, 0.012, 0.014), 0.0, 0.28, 1.0),
+    "M_InteriorPanel": ((0.40, 0.41, 0.42), 0.0, 0.60, 1.0),
+    "M_CabTrim":       ((0.030, 0.031, 0.034), 0.0, 0.65, 1.0),
+    "M_Rubber":        ((0.010, 0.010, 0.010), 0.0, 0.90, 1.0),
+    "M_FloorMat":      ((0.035, 0.036, 0.038), 0.0, 0.85, 1.0),
+    "M_SeatFabric":    ((0.030, 0.032, 0.036), 0.0, 0.95, 1.0),
+    "M_SeatBolster":   ((0.012, 0.012, 0.014), 0.0, 0.70, 1.0),
+    "M_Carpet":        ((0.015, 0.015, 0.016), 0.0, 1.00, 1.0),
+    "M_Accent":        ((0.80, 0.50, 0.02), 0.0, 0.45, 1.0),
+    "M_Metal":         ((0.55, 0.56, 0.58), 1.0, 0.35, 1.0),
+    "M_Screen":        ((0.01, 0.03, 0.05), 0.0, 0.15, 1.0),
+    "M_Button":        ((0.60, 0.06, 0.03), 0.0, 0.40, 1.0),
+    "M_Glass":         ((0.45, 0.52, 0.52), 0.0, 0.05, 0.18),
 }
+
 
 MIRROR = Matrix.Diagonal((1.0, -1.0, 1.0))
 
@@ -204,154 +215,210 @@ def make_materials():
 # ---------------------------------------------------------------------------
 
 def build_frame(cab):
-    paint, trim = "M_CabPaint", "M_CabTrim"
+    frame, panel, trim = "M_CabFrame", "M_InteriorPanel", "M_CabTrim"
     x0, x1 = -HALF_L + POST / 2, HALF_L - POST / 2
     y0, y1 = -HALF_W + POST / 2, HALF_W - POST / 2
+    door_rear = DOOR_REAR
+    door_bar_z = 88.0   # bar between the door's lower and upper glass
 
-    # Floor and mat.
+    # Floor with a ribbed rubber mat.
     cab.box((0, 0, -2), (2 * HALF_L, 2 * HALF_W, 4), trim, bevel=0.5)
-    mat = cab.box((8, 0, 0.6), (2 * HALF_L - 26, 2 * HALF_W - 14, 1.2), "M_Rubber", bevel=0.4)
+    cab.box((10, 0, 0.5), (2 * HALF_L - 30, 2 * HALF_W - 16, 1.0), "M_FloorMat", bevel=0.4)
+    for i in range(9):
+        y = -32 + 8 * i
+        cab.box((24, y, 1.3), (64, 3.2, 0.8), "M_FloorMat", bevel=0.35, segments=1)
+    for i in range(6):
+        cab.box((62 + (i % 2) * 4, -28 + 11 * i, 1.4), (3, 3, 0.8), "M_FloorMat", bevel=0.6, segments=1)
 
-    # Roof: outer shell with a lip, and the headliner inside.
-    cab.box((0, 0, HEIGHT + 4), (2 * HALF_L + 8, 2 * HALF_W + 6, 7), paint, bevel=2.5, segments=3)
-    cab.box((-HALF_L + 30, 0, HEIGHT + 8.5), (50, 2 * HALF_W - 20, 3), paint, bevel=1.2)
-    cab.box((0, 0, HEIGHT - 1.5), (2 * HALF_L - 2 * POST, 2 * HALF_W - 2 * POST, 2), trim, bevel=0.6)
+    # Roof: rounded black shell, rain shield at the front, tinted skylight.
+    cab.box((-1, 0, HEIGHT + 4), (2 * HALF_L + 6, 2 * HALF_W + 6, 8), frame, bevel=4.0, segments=4)
+    cab.box((HALF_L + 2, 0, HEIGHT + 1), (8, 2 * HALF_W, 4), frame, bevel=1.8, segments=3)
+    cab.box((15, 0, HEIGHT - 1.5), (2 * HALF_L - 2 * POST, 2 * HALF_W - 2 * POST, 2), panel, bevel=0.8)
+    cab.box((-HALF_L + 18, 0, HEIGHT - 3), (32, 2 * HALF_W - 2 * POST, 4), panel, bevel=1.5)  # rear headliner box
 
-    # Pillars: corners, the left door's rear post, the right side's middle post.
-    for x in (x0, x1):
-        for y in (y0, y1):
-            cab.box((x, y, HEIGHT / 2 + 1), (POST, POST, HEIGHT + 2), paint, bevel=1.5, segments=3)
-    cab.box((-8, y0, HEIGHT / 2), (POST, POST - 1, HEIGHT), paint, bevel=1.5, segments=3)
-    cab.box((-8, y1, HEIGHT / 2), (POST, POST - 1, HEIGHT), paint, bevel=1.5, segments=3)
-
-    # Rails: sills, belt line, front split bar, rear sill, roof rails.
+    # Pillars. The rear ones are wide and rounded, the front ones slim.
     for y in (y0, y1):
-        cab.box((0, y, 3), (2 * HALF_L, 5, 6), paint, bevel=1.0)
-        cab.box((0, y, BELT_Z), (2 * HALF_L - POST, 5, 5), paint, bevel=1.2)
-        cab.box((0, y, HEIGHT - 3), (2 * HALF_L, 5, 6), paint, bevel=1.2)
-    cab.box((x1, 0, FRONT_SPLIT_Z), (5, 2 * HALF_W - POST, 6), paint, bevel=1.2)
-    cab.box((x1, 0, 3), (5, 2 * HALF_W, 6), paint, bevel=1.0)
-    cab.box((x1, 0, HEIGHT - 3), (5, 2 * HALF_W, 6), paint, bevel=1.2)
-    cab.box((x0, 0, REAR_SILL_Z), (5, 2 * HALF_W - POST, 6), paint, bevel=1.2)
-    cab.box((x0, 0, HEIGHT - 3), (5, 2 * HALF_W, 6), paint, bevel=1.2)
+        cab.box((x1, y, HEIGHT / 2 + 1), (POST, POST, HEIGHT + 2), frame, bevel=2.0, segments=3)
+        cab.box((-HALF_L + REAR_PILLAR_W / 2, y, HEIGHT / 2 + 1), (REAR_PILLAR_W, POST, HEIGHT + 2), frame, bevel=4.0, segments=4)
+    cab.box((door_rear, y0, HEIGHT / 2 + 1), (5, POST, HEIGHT + 2), frame, bevel=1.5, segments=3)
+    cab.box((door_rear, y1, (BELT_Z + HEIGHT) / 2), (5, POST, HEIGHT - BELT_Z), frame, bevel=1.5, segments=3)
 
-    # Lower side panels (outer skin) with interior trim.
-    for y, sign in ((y0, -1), (y1, 1)):
-        cab.box((0, y + sign * 1.5, (6 + BELT_Z) / 2), (2 * HALF_L - POST, 2, BELT_Z - 6), paint, bevel=0.5)
-        cab.box((0, y - sign * 2.5, (8 + BELT_Z - 4) / 2), (2 * HALF_L - 2 * POST, 1.5, BELT_Z - 12), trim, bevel=0.5)
-    # Door seam and handle on the left door.
-    cab.box((-8 + POST / 2 + 0.6, y0 - 2.6, BELT_Z / 2), (0.6, 0.5, BELT_Z - 10), trim, bevel=0.0)
-    cab.cylinder((30, y0 + 4.5, 98), (52, y0 + 4.5, 98), 1.3, "M_Metal")
-    cab.box((30, y0 + 2.5, 98), (3, 4, 3), "M_Metal", bevel=0.6)
-    cab.box((52, y0 + 2.5, 98), (3, 4, 3), "M_Metal", bevel=0.6)
-    # Grab handle on the left front pillar.
-    cab.cylinder((x1 - 5, y0 + 5, 95), (x1 - 5, y0 + 5, 140), 1.4, "M_Rubber")
+    # Sills, roof rails, door glass bar, front glass split, rear sill.
+    for y in (y0, y1):
+        cab.box((0, y, 3), (2 * HALF_L, POST, 6), frame, bevel=1.2)
+        cab.box((0, y, HEIGHT - 3), (2 * HALF_L, POST, 6), frame, bevel=1.5)
+    cab.box(((door_rear + x1) / 2, y0, door_bar_z), (x1 - door_rear - POST, 4, 4), frame, bevel=1.2)
+    q0 = -HALF_L + REAR_PILLAR_W
+    for y in (y0, y1):
+        cab.box(((q0 + door_rear) / 2, y, BELT_Z), (door_rear - q0, 4, 4), frame, bevel=1.2)
+    cab.box((x1, 0, FRONT_SPLIT_Z), (4, 2 * HALF_W - POST, 4), frame, bevel=1.2)
+    cab.box((x1, 0, 3), (5, 2 * HALF_W, 6), frame, bevel=1.0)
+    cab.box((x1, 0, HEIGHT - 3), (5, 2 * HALF_W, 6), frame, bevel=1.5)
+    cab.box((x0, 0, REAR_SILL_Z), (5, 2 * HALF_W - POST, 5), frame, bevel=1.2)
 
-    # Rear wall below the rear window, with trim and a speaker grille.
-    cab.box((x0 - 1.5, 0, REAR_SILL_Z / 2), (2, 2 * HALF_W - POST, REAR_SILL_Z), paint, bevel=0.5)
-    cab.box((x0 + 2.5, 0, REAR_SILL_Z / 2 + 2), (1.5, 2 * HALF_W - 2 * POST, REAR_SILL_Z - 10), trim, bevel=0.5)
-    for y in (-26.0, 26.0):
-        cab.cylinder((x0 + 3, y, 92), (x0 + 4.5, y, 92), 6.0, "M_Rubber", segments=28)
+    # Lower panels behind the door (left) and behind the tall glass (right):
+    # black outside, light grey inside.
+    for y, sign in ((y0, 1), (y1, -1)):
+        cab.box(((q0 + door_rear) / 2, y - sign * 1.0, BELT_Z / 2 + 2), (door_rear - q0, 2, BELT_Z - 4), frame, bevel=0.6)
+        cab.box(((q0 + door_rear) / 2, y + sign * 1.8, BELT_Z / 2 + 2), (door_rear - q0 - 2, 1.5, BELT_Z - 8), panel, bevel=0.6)
+    # Interior side trim along the pillars.
+    for y, sign in ((y0, 1), (y1, -1)):
+        cab.box((-HALF_L + REAR_PILLAR_W / 2 + 1, y + sign * 4.5, HEIGHT / 2), (REAR_PILLAR_W - 4, 2, HEIGHT - 10), panel, bevel=0.8)
+        cab.box((x1 - 1, y + sign * 4.0, HEIGHT / 2 + 20), (3, 2, HEIGHT - 50), panel, bevel=0.6)
 
-    # Dash ledge under the front glass split.
-    cab.box((x1 - 8, 0, FRONT_SPLIT_Z - 4), (12, 2 * HALF_W - 2 * POST, 3), trim, bevel=1.0)
+    # Door handles: vertical grab bar inside the left door frame, exterior latch.
+    cab.cylinder((door_rear + 5, y0 + 5, 70), (door_rear + 5, y0 + 5, 150), 1.2, "M_Rubber")
+    cab.box((door_rear + 5, y0 + 4, 70), (3, 3, 3), trim, bevel=0.6)
+    cab.box((door_rear + 5, y0 + 4, 150), (3, 3, 3), trim, bevel=0.6)
+    cab.box((60, y0 - 2.5, 22), (8, 1.5, 4), trim, bevel=0.6)
+
+    build_rear_wall(cab)
 
     # Wiper on the upper windshield.
-    cab.cylinder((x1 + 3.5, 20, 84), (x1 + 3.5, -4, 140), 0.6, "M_Metal", segments=8)
-    cab.box((x1 + 3.5, 21, 83), (3, 4, 4), "M_Rubber", bevel=0.8)
-    return mat
+    cab.cylinder((x1 + 3.5, 30, 82), (x1 + 3.5, 4, 150), 0.6, "M_Metal", segments=8)
+    cab.box((x1 + 3.5, 31, 81), (3, 4, 4), "M_Rubber", bevel=0.8)
+
+
+def build_rear_wall(cab):
+    """Light grey rear panel: window above, vents and speakers either side,
+    a carpeted storage bay with a net in the middle."""
+    panel, x0 = "M_InteriorPanel", -HALF_L + POST / 2
+    inner = 2 * HALF_W - 2 * POST
+    bay_w, bay_z0, bay_z1 = 46.0, 12.0, 92.0
+    side_w = (inner - bay_w) / 2
+    wall_x = x0 + 6
+
+    # Outer skin and the panel frame around the bay.
+    cab.box((x0 - 1.5, 0, REAR_SILL_Z / 2), (2, inner, REAR_SILL_Z), "M_CabFrame", bevel=0.5)
+    for sy in (-1, 1):
+        cab.box((wall_x, sy * (bay_w / 2 + side_w / 2), (2 + REAR_SILL_Z) / 2), (4, side_w, REAR_SILL_Z - 2), panel, bevel=1.2)
+    cab.box((wall_x, 0, (bay_z1 + REAR_SILL_Z) / 2), (4, bay_w, REAR_SILL_Z - bay_z1), panel, bevel=1.2)
+    cab.box((wall_x, 0, bay_z0 / 2 + 1), (4, bay_w, bay_z0), panel, bevel=1.2)
+    # Recessed bay.
+    cab.box((x0, 0, (bay_z0 + bay_z1) / 2), (1.5, bay_w, bay_z1 - bay_z0), "M_Carpet", bevel=0.5)
+    for sy in (-1, 1):
+        cab.box((x0 + 3, sy * bay_w / 2, (bay_z0 + bay_z1) / 2), (6, 1.5, bay_z1 - bay_z0), "M_Carpet", bevel=0.3)
+    cab.box((x0 + 3, 0, bay_z0 + 0.5), (6, bay_w, 1.5), "M_CabTrim", bevel=0.3)
+    cab.box((x0 + 3, 0, bay_z1 - 0.5), (6, bay_w, 1.5), "M_Carpet", bevel=0.3)
+    # Net across the lower part of the bay.
+    for i in range(6):
+        cab.box((wall_x + 2.5, 0, bay_z0 + 4 + 4.5 * i), (0.4, bay_w - 4, 0.4), "M_Rubber", bevel=0.0)
+    for i in range(11):
+        cab.box((wall_x + 2.5, -bay_w / 2 + 3 + 4 * i, bay_z0 + 15), (0.4, 0.4, 24), "M_Rubber", bevel=0.0)
+
+    for sy in (-1, 1):
+        y = sy * (bay_w / 2 + side_w / 2)
+        # Round vent at the top corner, slot vent, perforated speaker, cover.
+        cab.cylinder((wall_x + 2, y, REAR_SILL_Z - 8), (wall_x + 4, y, REAR_SILL_Z - 8), 5.0, "M_CabTrim", segments=28)
+        cab.cylinder((wall_x + 4, y, REAR_SILL_Z - 8), (wall_x + 4.6, y, REAR_SILL_Z - 8), 3.5, "M_Rubber", segments=20)
+        cab.box((wall_x + 2.4, y, REAR_SILL_Z - 20), (1.2, side_w - 8, 4), "M_CabTrim", bevel=0.5)
+        for row in range(5):
+            for col in range(5):
+                cab.box((wall_x + 2.1, y - 6 + 3 * col, REAR_SILL_Z - 30 - 3 * row), (0.4, 1.2, 1.2), "M_Rubber", bevel=0.0)
+        cab.box((wall_x + 2.3, y, 32), (0.8, side_w - 6, 34), panel, bevel=0.6)
+        cab.box((wall_x + 2.8, y, 48), (0.8, 4, 1.5), "M_CabTrim", bevel=0.3)
 
 
 def build_seat_and_consoles(cab):
-    trim, fabric = "M_CabTrim", "M_SeatFabric"
+    trim, fabric, bolster = "M_CabTrim", "M_SeatFabric", "M_SeatBolster"
 
-    # Suspension base with bellows.
-    cab.box((-40, 0, 9), (46, 50, 14), "M_Rubber", bevel=2.0, segments=3)
-    cab.box((-40, 0, 25), (42, 46, 18), trim, bevel=1.5, segments=2)
+    # Suspension: a stack of bellows rings on a base, yellow handles in front.
+    cab.box((-40, 0, 3), (40, 44, 4), trim, bevel=1.0)
+    for i in range(5):
+        cab.box((-40, 0, 7 + 4 * i), (36 - i % 2 * 3, 40 - i % 2 * 3, 3.6), "M_Rubber", bevel=1.6, segments=3)
+    cab.box((-40, 0, 29), (44, 46, 4), trim, bevel=1.0)
+    cab.box((-16, 0, 31), (6, 30, 3), "M_Accent", bevel=1.2, segments=3)
+    for y in (-8.0, 8.0):
+        cab.box((-17, y, 35), (3, 6, 4), "M_Accent", bevel=1.0)
+    cab.cylinder((-30, -24, 28), (-30, -27, 28), 3.0, "M_Accent", segments=10)
 
-    # Cushion, backrest, headrest (tilted back 12 degrees).
-    cab.cushion((-37, 0, 41), (52, 50, 12), fabric)
-    cab.cushion((-35, 0, 46), (40, 40, 4), fabric)      # raised centre panel
-    back_rot = ue_rotation(pitch=-12.0)
-    cab.cushion((-61, 0, 78), (13, 50, 60), fabric, rot=back_rot)
-    cab.cushion((-56.5, 0, 80), (5, 38, 46), fabric, rot=back_rot)   # lumbar panel
-    cab.cushion((-68, 0, 120), (11, 30, 18), fabric, rot=back_rot)
-    cab.cylinder((-66, -9, 104), (-68, -9, 114), 0.9, "M_Metal", segments=10)
-    cab.cylinder((-66, 9, 104), (-68, 9, 114), 0.9, "M_Metal", segments=10)
-    # Lap belt buckles.
+    # Cushion with bolsters, tall backrest with side bolsters, headrest.
+    cab.cushion((-38, 0, 39), (50, 52, 11), fabric)
+    for y in (-21.0, 21.0):
+        cab.cushion((-38, y, 43), (46, 10, 7), bolster)
+    back_rot = ue_rotation(pitch=-10.0)
+    cab.cushion((-62, 0, 78), (12, 52, 64), fabric, rot=back_rot)
+    for y in (-21.5, 21.5):
+        cab.cushion((-59.5, y, 80), (10, 10, 58), bolster, rot=back_rot)
+    cab.cushion((-67, 0, 122), (11, 30, 17), fabric, rot=back_rot)
+    for y in (-9.0, 9.0):
+        cab.cylinder((-65, y, 109), (-67, y, 115), 0.9, "M_Metal", segments=10)
     for y in (-24.0, 24.0):
-        cab.box((-52, y, 47), (8, 3, 3), "M_Rubber", bevel=0.8)
+        cab.box((-52, y, 45), (8, 3, 3), "M_Rubber", bevel=0.8)
 
-    # Side consoles with armrests; the joystick boots sit at the front.
+    # Consoles beside the seat. Each has a raised front for the joystick and
+    # a ribbed bellows boot; the right one carries the button bank and dial.
     for side, sy in (("Left", -1), ("Right", 1)):
-        y = 36.0 * sy
-        cab.box((-38, y, 27), (58, 18, 54), trim, bevel=2.0, segments=3)
-        # Front of the console rises toward the joystick.
-        cab.box((-17, y, 56), (18, 18, 10), trim, bevel=2.5, segments=3, rot=ue_rotation(pitch=8.0))
-        cab.cushion((-50, y, 59), (34, 14, 7), fabric)
+        y = 34.0 * sy
         px, py, pz = JOYSTICK_PIVOTS[side]
-        cab.cylinder((px, py, pz - 3), (px, py, pz + 3), 6.5, "M_Rubber", radius_b=3.2, segments=24)
-        # Switch row on the console behind the joystick.
-        for i in range(3):
-            cab.box((-28 - 4.5 * i, y + 5 * sy, 59.5), (3, 3, 2), "M_Button" if i == 0 else "M_Rubber", bevel=0.6)
+        cab.box((-38, y, 36), (54, 15, 36), trim, bevel=2.5, segments=3)
+        cab.box((px, y, pz - 9), (16, 15, 18), trim, bevel=2.5, segments=3)
+        cab.cushion((-50, y, 57), (32, 13, 7), "M_SeatBolster")
+        for i in range(4):
+            r = 5.2 - 0.6 * i
+            cab.cylinder((px, py, pz - 1 + 2.2 * i), (px, py, pz + 1 + 2.2 * i), r, "M_Rubber", segments=24)
+        if sy > 0:
+            for i in range(10):
+                cab.box((-24 - 3.4 * (i % 5), y + 3.5 * (1 if i < 5 else -1), 54.6),
+                        (2.6, 2.6, 1.6), "M_Button" if i == 0 else "M_Rubber", bevel=0.5)
+            cab.cylinder((-36, y, 54), (-36, y, 57), 3.2, "M_CabTrim", segments=24)
+            cab.cylinder((-36, y, 57), (-36, y, 58), 2.4, "M_Metal", segments=24)
 
-    # Travel lever housing and pedal brackets.
-    cab.box((30, 0, 10), (16, 40, 20), trim, bevel=2.0, segments=3)
-    cab.box((30, 0, 21), (12, 34, 2), "M_Rubber", bevel=0.8)
-
-    # Monitor on the right front pillar, turned toward the operator.
-    mon_rot = ue_rotation(yaw=-18.0, pitch=-8.0)
-    mon_center = (60, 34, 108)
-    cab.box(mon_center, (5, 24, 16), trim, bevel=1.5, segments=3, rot=mon_rot)
-    screen_center = Vector(mon_center) + ue_rotation_ue(yaw=-18.0, pitch=-8.0) @ Vector((-2.6, 0.0, 0.0))
-    cab.box(screen_center, (0.6, 20, 12), "M_Screen", bevel=0.3, segments=1, rot=mon_rot)
-    cab.cylinder((64, 38, 100), (HALF_L - POST / 2, HALF_W - POST / 2, 96), 1.6, "M_Metal", segments=12)
-
-    # Key panel on the right console front face.
-    cab.box((-8, 40, 40), (2, 10, 14), trim, bevel=0.6)
-    cab.cylinder((-9.5, 40, 44), (-11, 40, 44), 1.3, "M_Metal", segments=12)
+    # Monitor: portrait touch screen on an arm at the right front.
+    mon_rot = ue_rotation(yaw=-25.0, pitch=-10.0)
+    mon_center = (56, 33, 104)
+    cab.box(mon_center, (3, 17, 26), trim, bevel=1.5, segments=3, rot=mon_rot)
+    screen_center = Vector(mon_center) + ue_rotation_ue(yaw=-25.0, pitch=-10.0) @ Vector((-1.6, 0.0, 0.0))
+    cab.box(screen_center, (0.5, 14, 22), "M_Screen", bevel=0.3, segments=1, rot=mon_rot)
+    cab.cylinder((58, 34, 90), (58, 34, 72), 1.8, "M_Metal", segments=12)
+    cab.box((60, 36, 66), (14, 14, 12), trim, bevel=2.0, segments=3)
 
 
 def build_glass(glass):
-    g = "M_Glass"
-    t = 0.6
+    g, t = "M_Glass", 0.6
     x0, x1 = -HALF_L + POST / 2, HALF_L - POST / 2
     y0, y1 = -HALF_W + POST / 2, HALF_W - POST / 2
-    top = HEIGHT - 6
-    for y in (y0, y1):
-        glass.box(((x0 + (-8)) / 2, y, (BELT_Z + top) / 2), (-8 - x0 - POST, t, top - BELT_Z - 2), g, bevel=0)
-        glass.box(((-8 + x1) / 2, y, (BELT_Z + top) / 2), (x1 - (-8) - POST, t, top - BELT_Z - 2), g, bevel=0)
+    door_rear, door_bar_z, top = DOOR_REAR, 88.0, HEIGHT - 6
+    q0 = -HALF_L + REAR_PILLAR_W
+    # Left door: lower and upper glass. Left quarter window behind the door.
+    glass.box(((door_rear + x1) / 2, y0, (6 + door_bar_z) / 2), (x1 - door_rear - POST, t, door_bar_z - 10), g, bevel=0)
+    glass.box(((door_rear + x1) / 2, y0, (door_bar_z + top) / 2), (x1 - door_rear - POST, t, top - door_bar_z - 2), g, bevel=0)
+    glass.box(((q0 + door_rear) / 2, y0, (BELT_Z + top) / 2), (door_rear - q0 - 4, t, top - BELT_Z - 2), g, bevel=0)
+    # Right side: one tall pane reaching almost to the floor, rear quarter above the belt.
+    glass.box(((door_rear + x1) / 2, y1, (6 + top) / 2), (x1 - door_rear - POST, t, top - 8), g, bevel=0)
+    glass.box(((q0 + door_rear) / 2, y1, (BELT_Z + top) / 2), (door_rear - q0 - 4, t, top - BELT_Z - 2), g, bevel=0)
+    # Front 70/30 split, rear window, skylight.
     glass.box((x1, 0, (FRONT_SPLIT_Z + top) / 2), (t, 2 * HALF_W - 2 * POST, top - FRONT_SPLIT_Z - 4), g, bevel=0)
     glass.box((x1, 0, (6 + FRONT_SPLIT_Z) / 2), (t, 2 * HALF_W - 2 * POST, FRONT_SPLIT_Z - 12), g, bevel=0)
-    glass.box((x0, 0, (REAR_SILL_Z + top) / 2), (t, 2 * HALF_W - 2 * POST, top - REAR_SILL_Z - 4), g, bevel=0)
-    glass.box((-HALF_L + 30, 0, HEIGHT + 7.8), (40, 2 * HALF_W - 30, t), g, bevel=0)
+    glass.box((x0, 0, (REAR_SILL_Z + top) / 2), (t, 2 * HALF_W - 2 * POST - 6, top - REAR_SILL_Z - 6), g, bevel=0)
+    glass.box((25, 0, HEIGHT + 8.2), (60, 2 * HALF_W - 26, t), g, bevel=0)
 
 
 def build_joystick(part, side):
     """Joystick shaft and grip. Geometry is relative to the pivot."""
     sy = -1.0 if side == "Left" else 1.0
-    part.cylinder((0, 0, 0), (0, 0, 9), 1.1, "M_Metal", segments=14)
-    part.cylinder((0, 0, 2), (0, 0, 4), 3.0, "M_Rubber", radius_b=1.4, segments=20)
-    grip_rot = ue_rotation(pitch=-8.0, roll=6.0 * -sy)
-    part.ellipsoid((0.8, 0, 16.5), (4.2, 3.6, 8.5), "M_CabTrim", rot=grip_rot)
-    part.ellipsoid((1.6, 0, 14.0), (3.8, 3.4, 5.5), "M_Rubber", rot=grip_rot)   # palm wrap
-    # Thumb buttons on top, one on the inner face, trigger in front.
-    part.cylinder((1.2, -1.2, 24.2), (1.4, -1.2, 25.6), 0.9, "M_Button", segments=12)
-    part.cylinder((1.2, 1.2, 24.2), (1.4, 1.2, 25.6), 0.9, "M_Rubber", segments=12)
-    part.cylinder((0.8, -3.6 * sy, 19.5), (0.8, -4.6 * sy, 19.5), 0.8, "M_Rubber", segments=12)
-    part.box((4.4, 0, 18.0), (1.6, 2.2, 3.2), "M_Rubber", bevel=0.6, rot=ue_rotation(pitch=-8.0))
+    part.cylinder((0, 0, 0), (0, 0, 10), 1.1, "M_Metal", segments=14)
+    grip_rot = ue_rotation(pitch=-6.0, roll=5.0 * -sy)
+    part.ellipsoid((0.5, 0, 19), (3.4, 3.0, 9.5), "M_CabTrim", rot=grip_rot)
+    part.ellipsoid((1.2, 0, 15.5), (3.6, 3.3, 5.0), "M_Rubber", rot=grip_rot)
+    part.ellipsoid((-0.4, 0, 27.5), (3.0, 3.4, 2.6), "M_CabTrim", rot=grip_rot)   # head
+    part.cylinder((-0.6, -1.3, 29.2), (-0.6, -1.3, 30.4), 0.8, "M_Button", segments=12)
+    part.cylinder((-0.6, 1.3, 29.2), (-0.6, 1.3, 30.4), 0.8, "M_Rubber", segments=12)
+    part.cylinder((-3.0, 0, 27.0), (-4.0, 0, 27.0), 0.9, "M_Rubber", segments=12)  # rocker on the back
+    part.box((3.6, 0, 22.0), (1.6, 2.0, 3.0), "M_Rubber", bevel=0.6, rot=ue_rotation(pitch=-6.0))
 
 
 def build_travel_lever(part, side):
-    """Travel lever with its pedal. Geometry is relative to the pivot."""
-    part.box((0, 0, 0), (5, 5, 5), "M_Metal", bevel=1.0)
-    top = (-7.0, 0.0, 52.0)
-    part.cylinder((0, 0, 0), top, 1.2, "M_Metal", segments=14)
-    part.cylinder((top[0] + 0.5, top[1], top[2] - 4), (top[0] - 0.6, top[1], top[2] + 9), 1.9, "M_Rubber", segments=18)
-    part.ellipsoid((top[0] - 0.7, top[1], top[2] + 9.5), (2.0, 2.0, 1.2), "M_Rubber", segments=16)
-    # Pedal linked to the lever.
-    part.cylinder((0, 0, 0), (13, 0, -12), 1.0, "M_Metal", segments=10)
-    part.box((16, 0, -13), (16, 11, 2.2), "M_Rubber", bevel=0.8, rot=ue_rotation(pitch=18.0))
+    """Straight travel lever with a T handle, and its pedal. Relative to the pivot."""
+    part.box((0, 0, 1), (8, 7, 4), "M_Rubber", bevel=1.2, segments=2)
+    top = (-6.0, 0.0, 66.0)
+    part.cylinder((0, 0, 0), top, 1.3, "M_CabTrim", segments=14)
+    part.cylinder((top[0], -6.5, top[2] + 1.5), (top[0], 6.5, top[2] + 1.5), 1.8, "M_Rubber", segments=18)
+    part.box((top[0], 0, top[2]), (3.2, 3.2, 4), "M_CabTrim", bevel=1.0)
+    # Pedal hinged with the lever.
+    part.box((6, 0, 3), (20, 10, 2.2), "M_FloorMat", bevel=0.8, rot=ue_rotation(pitch=12.0))
+    for i in range(4):
+        part.box((0 + 4 * i, 0, 4.2 + 0.85 * i), (1.2, 9, 0.6), "M_Rubber", bevel=0.2, rot=ue_rotation(pitch=12.0))
 
 
 # ---------------------------------------------------------------------------
@@ -445,7 +512,7 @@ def render_previews(objects, out_dir):
     bm.to_mesh(ground_mesh)
     bm.free()
     ground = bpy.data.objects.new("Ground", ground_mesh)
-    ground.location = (0, 0, -1.2)
+    ground.location = (0, 0, -1.0)
     mat = bpy.data.materials.new("Ground")
     mat.use_nodes = True
     mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.18, 0.12, 0.07, 1)
@@ -465,14 +532,27 @@ def render_previews(objects, out_dir):
         bpy.ops.render.render(write_still=True)
         print("wrote", scene.render.filepath)
 
-    shoot("cab_operator_view.png", EYE, (80, 0, 95), 14)
-    shoot("cab_controls.png", (-30, -20, 125), (0, 8, 55), 16)
-    shoot("cab_joystick.png", (10, 5, 95), (-14, 35, 70), 28)
     glass = objects.get("SM_CabGlass")
     if glass:
         glass.hide_render = True
-    shoot("cab_outside.png", (260, -230, 210), (0, 0, 90), 30)
-
+    shoot("cab_operator_view.png", EYE, (80, 0, 95), 14)
+    shoot("cab_rear_view.png", (72, 0, 112), (-60, 0, 62), 17)
+    shoot("cab_controls.png", (-30, -20, 125), (0, 8, 55), 16)
+    shoot("cab_joystick.png", (12, 8, 92), (-12, 34, 72), 28)
+    if glass:
+        glass.hide_render = False
+    deck = bpy.data.objects.new("Deck", bpy.data.meshes.new("Deck"))
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((3.2, 2.6, 0.2, 1.0)))
+    bm.to_mesh(deck.data)
+    bm.free()
+    deck_mat = bpy.data.materials.new("Deck")
+    deck_mat.use_nodes = True
+    deck_mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.8, 0.5, 0.02, 1)
+    deck.data.materials.append(deck_mat)
+    deck.location = (-0.6, -0.77, -0.11)
+    scene.collection.objects.link(deck)
+    shoot("cab_outside.png", (30, -430, 110), (0, 0, 95), 32)
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
