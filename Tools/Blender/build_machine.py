@@ -44,13 +44,15 @@ from build_cab import Part, fillet, ue_rotation  # noqa: E402
 GROUND_Z = -45.0               # ground in the undercarriage frame
 SWING_Z = 55.0                 # SwingPivot above the undercarriage origin
 TRACK_Y = 119.5                # track centre line (gauge 239)
-BOOM_FOOT = (110.0, 0.0, 50.0)   # BoomPivot in the SwingPivot frame, on the centre line
+BOOM_FOOT = (10.9, 0.0, 84.6)    # BoomPivot in the SwingPivot frame, on the centre line
 UPPER_LEFT, UPPER_RIGHT = 140.0, 131.0  # upper structure half widths
 TAIL_R = 275.0                 # tail swing radius
 BOOM_LENGTH = 570.0
 ARM_LENGTH = 290.0
-BOOM_LIMITS = (-25.0, 60.0)
-ARM_LIMITS = (-155.0, -35.0)
+# Limits fitted to the manual's working range for the 2.9 m arm: reach at
+# ground 9730, digging depth 6620, cutting height 9750, bucket pin 8455 mm.
+BOOM_LIMITS = (-46.0, 62.0)
+ARM_LIMITS = (-156.0, -30.0)
 BUCKET_LIMITS = (-160.0, 30.0)
 REST_POSE = (20.0, -110.0, -70.0)  # boom, arm, bucket, as FExcavatorJointState
 
@@ -65,10 +67,11 @@ cab.MATERIALS.update({
 
 # Bucket linkage (cm, link frames). The guide link swings on the arm, the
 # push link on the bucket; both meet the bucket cylinder's rod eye.
-GUIDE_PIN = (255.9, 0.0, 0.6)    # arm frame
-LINK_PIN = (-6.0, 0.0, 35.0)     # bucket frame
-GUIDE_LENGTH = 46.4
-PUSH_LENGTH = 42.9
+GUIDE_PIN = (245.7, 0.0, 4.6)    # arm frame
+LINK_PIN = (-9.4, 0.0, 45.3)     # bucket frame
+GUIDE_LENGTH = 60.6
+PUSH_LENGTH = 56.1
+BUCKET_SCALE = 1.07              # tooth tips 150 cm from the hinge pin, as in the manual
 # Across the machine: bucket lugs straddle the arm tip boss, the push
 # links sit outside them and the guide links outside those.
 BUCKET_LUG_Y = 29.5
@@ -80,11 +83,11 @@ LINK_T = 4.0
 # that link's frame (cm). Y is the pin's offset across the machine.
 #   name: (parent of base, base pin, parent of rod end, rod pin, bore radius, rod radius)
 CYLINDERS = {
-    "BoomCylLeft":  ("Swing", (150.0, -38.0, 10.0), "Boom", (210.0, -38.0, 45.0), 11.0, 6.5),
-    "BoomCylRight": ("Swing", (150.0, 38.0, 10.0), "Boom", (210.0, 38.0, 45.0), 11.0, 6.5),
-    "ArmCyl":       ("Boom", (240.0, 0.0, 130.0), "Arm", (-65.0, 0.0, 45.0), 12.0, 7.0),
+    "BoomCylLeft":  ("Swing", (87.4, -34.0, 41.5), "Boom", (227.3, -34.0, 104.6), 8.0, 5.0),
+    "BoomCylRight": ("Swing", (87.4, 34.0, 41.5), "Boom", (227.3, 34.0, 104.6), 8.0, 5.0),
+    "ArmCyl":       ("Boom", (310.6, 0.0, 131.2), "Arm", (-87.7, 0.0, 34.8), 9.0, 5.5),
     # The bucket cylinder's rod eye is the linkage joint, not a fixed pin.
-    "BucketCyl":    ("Arm", (97.0, 0.0, 37.0), "Linkage", None, 10.0, 6.0),
+    "BucketCyl":    ("Arm", (41.6, 0.0, 69.5), "Linkage", None, 8.0, 5.0),
 }
 
 
@@ -147,9 +150,9 @@ def cylinder_sizes(name):
     """Barrel and rod lengths so the rod stays in the barrel at full stroke
     and the eyes never touch when fully retracted."""
     lo, hi = cylinder_range(name)
-    barrel = lo - 12.0
-    rod = hi - barrel + 12.0
-    assert rod < lo - 6.0, (name, lo, hi)
+    barrel = lo - 8.0
+    rod = hi - barrel + 10.0
+    assert rod < lo - 2.0, (name, lo, hi)
     return barrel, rod
 
 
@@ -260,7 +263,7 @@ def build_upper(p):
 
     # Counterweight: tall block at the tail, its back an arc of the tail radius.
     cw_loop = tail_outline(cw_front, 0.0, 0)
-    p.profile([cw_loop], 'XY', 62, 108, paint, bevel=6.0)
+    p.profile([cw_loop], 'XY', 56, 96, paint, bevel=6.0)    # top 2040 mm above ground
     p.profile([cw_loop], 'XY', 13, 10, dark, bevel=2.0)
     # Recessed lamp pockets in the rear face.
     for sy in (-1, 1):
@@ -270,30 +273,33 @@ def build_upper(p):
         p.box((x + 2, sy * 70, 92), (6, 22, 10), dark, bevel=1.5, rot=ue_rotation(yaw=yaw))
         p.box((x - 1, sy * 70 * 0.995, 92), (2, 18, 7), "M_Chrome", bevel=0.8, rot=ue_rotation(yaw=yaw))
 
-    # Engine house: hood between the counterweight and the cab / tank.
-    hood = fillet([(cw_front, 16.0), (h0, 16.0), (h0, 108.0), (h0 - 12, 118.0), (cw_front, 118.0)],
-                  [0, 0, 6, 8, 10])
+    # Engine house between the counterweight and the cab / tank, flush with
+    # the counterweight top, with the raised engine hood (top 2280 mm above
+    # ground in the manual's side view) over the engine.
+    hood = fillet([(cw_front, 16.0), (h0, 16.0), (h0, 98.0), (h0 - 10, 104.0), (-132.0, 104.0), (-140.0, 128.0),
+                   (-240.0, 128.0), (-247.0, 104.0), (cw_front, 104.0)],
+                  [0, 0, 6, 6, 4, 8, 8, 4, 0])
     hood_w = left + right - 4
     p.profile([hood], 'XZ', mid_y, hood_w, paint, bevel=4.0)
     span = h0 - cw_front
     # Louvres on the right side panel and on top.
     for i in range(7):
         x = cw_front + 14 + (span - 28) * i / 6
-        p.box((x, right - 1.5, 72), (6, 2, 52), dark, bevel=0.8, segments=1)
+        p.box((x, right - 1.5, 66), (6, 2, 52), dark, bevel=0.8, segments=1)
     for i in range(6):
-        x = cw_front + 22 + (span - 44) * i / 5
-        p.box((x, 40, 118.5), (8, 70, 2), dark, bevel=0.8, segments=1)
+        x = -232 + 18 * i
+        p.box((x, 40, 128.5), (8, 70, 2), dark, bevel=0.8, segments=1)
     # Door seams and handle on the left side panel.
     for f in (1 / 3, 2 / 3):
         p.box((cw_front + span * f, -left + 1.5, 66), (1.2, 1.5, 92), dark, bevel=0.4, segments=1)
     p.box((cw_front + span * 0.5, -left + 0.5, 60), (14, 2, 3), "M_Chrome", bevel=0.6)
     # Exhaust stack and air intake.
-    p.cylinder((-140, 70, 116), (-140, 70, 150), 6.5, dark, segments=20)
-    p.cylinder((-140, 70, 150), (-140, 70, 152), 7.5, dark, segments=20)
-    p.box((-90, 95, 124), (26, 26, 14), dark, bevel=3.0)
+    p.cylinder((-200, 70, 126), (-200, 70, 160), 6.5, dark, segments=20)
+    p.cylinder((-200, 70, 160), (-200, 70, 162), 7.5, dark, segments=20)
+    p.box((-160, 100, 134), (26, 26, 14), dark, bevel=3.0)
 
     # Right front: tank and tool box housing with a sloped front.
-    tank = fillet([(h0, 16.0), (128.0, 16.0), (138.0, 40.0), (138.0, 80.0), (120.0, 98.0), (h0, 98.0)],
+    tank = fillet([(h0, 16.0), (128.0, 16.0), (138.0, 40.0), (138.0, 84.0), (120.0, 104.0), (h0, 104.0)],
                   [0, 2, 8, 10, 10, 2])
     tank_y = right - 2 - 33
     p.profile([tank], 'XZ', tank_y, 66, paint, bevel=4.0)
@@ -303,18 +309,18 @@ def build_upper(p):
     # Handrails on the housing and steps at the front.
     x0, x1 = -40.0, 110.0
     for y in (tank_y - 24, tank_y + 26):
-        p.cylinder((x0, y, 98), (x0, y, 126), 1.6, paint, segments=10)
-        p.cylinder((x1, y, 98), (x1, y, 126), 1.6, paint, segments=10)
-        p.cylinder((x0, y, 126), (x1, y, 126), 1.6, paint, segments=10)
+        p.cylinder((x0, y, 104), (x0, y, 132), 1.6, paint, segments=10)
+        p.cylinder((x1, y, 104), (x1, y, 132), 1.6, paint, segments=10)
+        p.cylinder((x0, y, 132), (x1, y, 132), 1.6, paint, segments=10)
     for z in (30.0, 60.0):
         p.box((141, tank_y + 9, z), (8, 34, 3), steel, bevel=0.6)
     # Anti-slip top plates.
-    p.box((40, tank_y, 98.8), (150, 60, 1.2), "M_Wear", bevel=0.4)
+    p.box((40, tank_y, 104.8), (150, 60, 1.2), "M_Wear", bevel=0.4)
 
     # Left: filler between the cab and the engine house, and a low step
     # ahead of the cab.
     cab_y = cab.CAB_ORIGIN_IN_SWING[1]
-    p.box((-60, cab_y, 64), (12, 2 * cab.HALF_W, 96), paint, bevel=2.0)
+    p.box((-60, cab_y, 60), (12, 2 * cab.HALF_W, 88), paint, bevel=2.0)
     p.box((145, cab_y - 23, 12), (14, 40, 4), steel, bevel=0.8)
 
     # Boom foot: two tower plates with bosses either side of the boom's foot
@@ -329,7 +335,7 @@ def build_upper(p):
         p.cylinder((fx, y + sy * 6, fz), (fx, y + sy * 8, fz), 6, steel, segments=16)
     for name in ("BoomCylLeft", "BoomCylRight"):
         _, (ax, ay, az), _, _, _, _ = CYLINDERS[name]
-        for dy in (-9.0, 9.0):
+        for dy in (-7.0, 7.0):
             lug = fillet([(ax - 16, 14), (ax + 16, 14), (ax + 10, az + 10), (ax - 10, az + 10)], [1, 1, 8, 8])
             p.profile([lug], 'XZ', ay + dy, 4, paint, bevel=1.0)
         p.cylinder((ax, ay - 13, az), (ax, ay + 13, az), 3.5, steel, segments=14)
@@ -348,19 +354,20 @@ def boss(p, x, z, radius, width, material="M_Paint", pin=True, y=0.0):
 def build_boom(p):
     L = BOOM_LENGTH
     # Banana boom: side profile with the knee raised above the pin line.
-    outline = [(-22, 8), (40, 52), (150, 100), (250, 122), (300, 118), (430, 66), (L - 10, 26), (L + 8, 0),
-               (L - 10, -26), (430, 18), (300, 70), (250, 74), (160, 50), (40, 8), (-10, -24)]
-    outline = fillet(outline, [12, 20, 30, 20, 30, 30, 12, 6, 12, 30, 30, 20, 30, 20, 12])
+    # Traced from the manual's side view (boom frame: foot pin to arm pin).
+    outline = [(-24, 10), (24, 46), (84, 80), (156, 119), (216, 143), (268, 153), (324, 141), (397, 111),
+               (470, 73), (530, 38), (L - 10, 24), (L + 8, 0), (L - 10, -24), (520, 2), (475, 25), (404, 44),
+               (317, 62), (239, 68), (183, 58), (146, 42), (60, 10), (-10, -24)]
+    outline = fillet(outline, [12, 14, 24, 30, 30, 30, 30, 30, 30, 14, 10, 6, 10, 14, 30, 30, 30, 30, 30, 24,
+                               14, 12])
     p.profile([outline], 'XZ', 0, 50, "M_Paint", bevel=3.5)
-    # Top and bottom flanges slightly wider than the webs.
-    p.box((200, 0, 112), (110, 54, 3), "M_Paint", bevel=1.2, rot=ue_rotation(pitch=12))
     boss(p, 0, 0, 26, 48)          # foot boss, between the tower plates
     boss(p, L, 0, 22, 58)
     # Boom cylinder rod-end bosses on both sides.
     _, _, _, (bx, by, bz), _, _ = CYLINDERS["BoomCylRight"]
     for sy in (-1, 1):
-        p.cylinder((bx, sy * 24, bz), (bx, sy * 44, bz), 10, "M_Paint", segments=20)
-        p.cylinder((bx, sy * 44, bz), (bx, sy * 47, bz), 4, "M_Steel", segments=12)
+        p.cylinder((bx, sy * 24, bz), (bx, sy * 40, bz), 9, "M_Paint", segments=20)
+        p.cylinder((bx, sy * 40, bz), (bx, sy * 43, bz), 3.5, "M_Steel", segments=12)
     # Arm cylinder base lugs on the boom top.
     _, (ax, ay, az), _, _, _, _ = CYLINDERS["ArmCyl"]
     for dy in (-12.0, 12.0):
@@ -369,9 +376,9 @@ def build_boom(p):
     p.cylinder((ax, -17, az), (ax, 17, az), 4, "M_Steel", segments=14)
     # Hydraulic lines along the top (pairs of steel pipes).
     for dy in (-8.0, 8.0):
-        p.cylinder((40, dy, 58), (240, dy, 128), 1.6, "M_Steel", segments=8)
-        p.cylinder((240, dy, 128), (440, dy, 72), 1.6, "M_Steel", segments=8)
-        p.cylinder((440, dy, 72), (L - 30, dy, 30), 1.6, "M_Steel", segments=8)
+        p.cylinder((40, dy, 62), (268, dy, 156), 1.6, "M_Steel", segments=8)
+        p.cylinder((268, dy, 156), (470, dy, 76), 1.6, "M_Steel", segments=8)
+        p.cylinder((470, dy, 76), (L - 30, dy, 32), 1.6, "M_Steel", segments=8)
     # Work light on the left of the boom.
     p.box((120, -28, 80), (10, 6, 8), "M_PaintDark", bevel=1.5)
     p.box((125, -28, 80), (1.5, 5, 6), "M_Chrome", bevel=0.5)
@@ -379,8 +386,8 @@ def build_boom(p):
 
 def build_arm(p):
     L = ARM_LENGTH
-    outline = [(-82, 30), (-60, 58), (-20, 62), (60, 44), (L - 15, 20), (L + 6, 0), (L - 15, -20),
-               (60, -38), (-10, -38), (-55, -12)]
+    outline = [(-100, 32), (-82, 54), (-30, 68), (60, 58), (L - 15, 20), (L + 6, 0), (L - 15, -20),
+               (60, -38), (-10, -38), (-62, -10)]
     outline = fillet(outline, [14, 16, 20, 30, 12, 6, 12, 30, 20, 18])
     p.profile([outline], 'XZ', 0, 40, "M_Paint", bevel=3.0)
     boss(p, 0, 0, 22, 52)          # boom tip pin
@@ -416,10 +423,15 @@ def bucket_shell():
 
 
 def build_bucket(p):
-    width = 96.0
+    width = 105.0
+    k = BUCKET_SCALE
+
+    def sc(points):
+        return [(x * k, z * k) for x, z in points]
+
     # Side view of the wrapper: outer curve and inner curve form a thick band.
-    outer = [(122, -6), (110, 4), (80, 10), (45, 9), (15, 4), (-4, -8), (-10, -26), (-6, -48), (4, -62)]
-    inner = [(4, -56), (-2, -46), (-4, -27), (2, -11), (18, -1), (46, 3), (80, 4), (108, -1), (120, -8)]
+    outer = sc([(122, -6), (110, 4), (80, 10), (45, 9), (15, 4), (-4, -8), (-10, -26), (-6, -48), (4, -62)])
+    inner = sc([(4, -56), (-2, -46), (-4, -27), (2, -11), (18, -1), (46, 3), (80, 4), (108, -1), (120, -8)])
     band = fillet(outer + inner, [2, 10, 20, 20, 16, 14, 16, 12, 3, 3, 12, 16, 14, 16, 20, 20, 10, 2])
     p.profile([band], 'XZ', 0, width, "M_Paint", bevel=0.8)
     # Side plates fill the profile between the wrapper and the opening.
@@ -427,17 +439,18 @@ def build_bucket(p):
     for sy in (-1, 1):
         p.profile([side], 'XZ', sy * (width / 2 + 1.5), 3, "M_Paint", bevel=0.6)
         # Side cutter.
-        p.profile([[(70, -2), (122, -8), (118, -18), (70, -14)]], 'XZ', sy * (width / 2 + 3.5), 2.5, "M_Wear",
+        p.profile([sc([(70, -2), (122, -8), (118, -18), (70, -14)])], 'XZ', sy * (width / 2 + 3.5), 2.5, "M_Wear",
                   bevel=0.4)
     # Cutting edge and teeth.
-    p.box((121, 0, -8), (8, width + 2, 4), "M_Wear", bevel=0.8, rot=ue_rotation(pitch=-12))
+    p.box((121 * k, 0, -8 * k), (8, width + 2, 4), "M_Wear", bevel=0.8, rot=ue_rotation(pitch=-12))
     for i in range(5):
-        y = -36 + 18 * i
-        p.box((126, y, -8), (10, 9, 8), "M_Wear", bevel=1.5, rot=ue_rotation(pitch=-12))
-        p.cylinder((130, y, -9), (142, y, -11), 3.8, "M_Wear", radius_b=1.2, segments=10)
+        y = -42 + 21 * i
+        p.box((126 * k, y, -8 * k), (10, 10, 8), "M_Wear", bevel=1.5, rot=ue_rotation(pitch=-12))
+        p.cylinder((126 * k + 4, y, -8 * k - 1), (126 * k + 16, y, -8 * k - 3), 4.2, "M_Wear", radius_b=1.3,
+                   segments=10)
     # Wear strips on the back of the wrapper.
-    for y in (-30.0, 0.0, 30.0):
-        p.box((60, y, 11), (60, 5, 2), "M_Wear", bevel=0.6)
+    for y in (-34.0, 0.0, 34.0):
+        p.box((60 * k, y, 11 * k), (70, 5, 2), "M_Wear", bevel=0.6)
     # Hinge and link lugs on the back, either side of the arm tip; the
     # bucket pin and the push link pin both go through them.
     lx, _, lz = LINK_PIN

@@ -18,10 +18,10 @@ namespace ExcaMachine
 	// link on LinkPin (bucket frame); they meet at the bucket cylinder's rod
 	// eye. Of the two circle crossings, take the one to the left of GuidePin
 	// -> LinkPin in the arm's X-Z plane (positive cross product).
-	inline const FVector GuidePin = FVector(255.9f, 0.0f, 0.6f);
-	inline const FVector LinkPin = FVector(-6.0f, 0.0f, 35.0f);
-	constexpr float GuideLinkLength = 46.4f;
-	constexpr float PushLinkLength = 42.9f;
+	inline const FVector GuidePin = FVector(245.7f, 0.0f, 4.6f);
+	inline const FVector LinkPin = FVector(-9.4f, 0.0f, 45.3f);
+	constexpr float GuideLinkLength = 60.6f;
+	constexpr float PushLinkLength = 56.1f;
 
 	// Which link a cylinder pin is on. Linkage: the rod eye is the bucket
 	// linkage joint, in the arm frame, and RodPin is unused.
@@ -40,9 +40,9 @@ namespace ExcaMachine
 
 	inline const FCylinder Cylinders[] =
 	{
-		{ TEXT("BoomCylLeft"), ELink::Swing, FVector(150.0f, -38.0f, 10.0f), ELink::Boom, FVector(210.0f, -38.0f, 45.0f), TEXT("/Game/Excavator/Machine/SM_BoomCylLeftBarrel.SM_BoomCylLeftBarrel"), TEXT("/Game/Excavator/Machine/SM_BoomCylLeftRod.SM_BoomCylLeftRod") },
-		{ TEXT("BoomCylRight"), ELink::Swing, FVector(150.0f, 38.0f, 10.0f), ELink::Boom, FVector(210.0f, 38.0f, 45.0f), TEXT("/Game/Excavator/Machine/SM_BoomCylRightBarrel.SM_BoomCylRightBarrel"), TEXT("/Game/Excavator/Machine/SM_BoomCylRightRod.SM_BoomCylRightRod") },
-		{ TEXT("ArmCyl"), ELink::Boom, FVector(240.0f, 0.0f, 130.0f), ELink::Arm, FVector(-65.0f, 0.0f, 45.0f), TEXT("/Game/Excavator/Machine/SM_ArmCylBarrel.SM_ArmCylBarrel"), TEXT("/Game/Excavator/Machine/SM_ArmCylRod.SM_ArmCylRod") },
-		{ TEXT("BucketCyl"), ELink::Arm, FVector(97.0f, 0.0f, 37.0f), ELink::Linkage, FVector(0.0f, 0.0f, 0.0f), TEXT("/Game/Excavator/Machine/SM_BucketCylBarrel.SM_BucketCylBarrel"), TEXT("/Game/Excavator/Machine/SM_BucketCylRod.SM_BucketCylRod") },
+		{ TEXT("BoomCylLeft"), ELink::Swing, FVector(87.4f, -34.0f, 41.5f), ELink::Boom, FVector(227.3f, -34.0f, 104.6f), TEXT("/Game/Excavator/Machine/SM_BoomCylLeftBarrel.SM_BoomCylLeftBarrel"), TEXT("/Game/Excavator/Machine/SM_BoomCylLeftRod.SM_BoomCylLeftRod") },
+		{ TEXT("BoomCylRight"), ELink::Swing, FVector(87.4f, 34.0f, 41.5f), ELink::Boom, FVector(227.3f, 34.0f, 104.6f), TEXT("/Game/Excavator/Machine/SM_BoomCylRightBarrel.SM_BoomCylRightBarrel"), TEXT("/Game/Excavator/Machine/SM_BoomCylRightRod.SM_BoomCylRightRod") },
+		{ TEXT("ArmCyl"), ELink::Boom, FVector(310.6f, 0.0f, 131.2f), ELink::Arm, FVector(-87.7f, 0.0f, 34.8f), TEXT("/Game/Excavator/Machine/SM_ArmCylBarrel.SM_ArmCylBarrel"), TEXT("/Game/Excavator/Machine/SM_ArmCylRod.SM_ArmCylRod") },
+		{ TEXT("BucketCyl"), ELink::Arm, FVector(41.6f, 0.0f, 69.5f), ELink::Linkage, FVector(0.0f, 0.0f, 0.0f), TEXT("/Game/Excavator/Machine/SM_BucketCylBarrel.SM_BucketCylBarrel"), TEXT("/Game/Excavator/Machine/SM_BucketCylRod.SM_BucketCylRod") },
 	};
 }

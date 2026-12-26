@@ -20,8 +20,8 @@ struct FKinematicExcavatorParams
 	float HydraulicResponse = 5.f;
 
 	// Joint limits in degrees (min, max), relative to the parent link.
-	FVector2D BoomLimits = FVector2D(-25.f, 60.f);
-	FVector2D ArmLimits = FVector2D(-155.f, -35.f);
+	FVector2D BoomLimits = FVector2D(-46.f, 62.f);    // Fitted to the DX225LC working range.
+	FVector2D ArmLimits = FVector2D(-156.f, -30.f);
 	FVector2D BucketLimits = FVector2D(-160.f, 30.f);
 
 	// Internal step, seconds.

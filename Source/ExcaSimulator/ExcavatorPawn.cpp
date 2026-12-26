@@ -103,7 +103,7 @@ AExcavatorPawn::AExcavatorPawn()
 	// Front attachment: boom -> arm -> bucket, each pitching about its pivot.
 	BoomPivot = CreateDefaultSubobject<USceneComponent>(TEXT("BoomPivot"));
 	BoomPivot->SetupAttachment(SwingPivot);
-	BoomPivot->SetRelativeLocation(FVector(110.f, 0.f, 50.f));    // On the centre line.
+	BoomPivot->SetRelativeLocation(FVector(10.9f, 0.f, 84.6f));   // On the centre line (DX225LC side view).
 	MachineBoxParts.Add(AddPart(TEXT("Boom"), BoomPivot, FVector(BoomLength * 0.5f, 0.f, 0.f), FVector(BoomLength, 50.f, 60.f), Yellow));
 
 	ArmPivot = CreateDefaultSubobject<USceneComponent>(TEXT("ArmPivot"));
@@ -115,23 +115,23 @@ AExcavatorPawn::AExcavatorPawn()
 	BucketPivot = CreateDefaultSubobject<USceneComponent>(TEXT("BucketPivot"));
 	BucketPivot->SetupAttachment(ArmPivot);
 	BucketPivot->SetRelativeLocation(FVector(ArmLength, 0.f, 0.f));
-	MachineBoxParts.Add(AddPart(TEXT("BucketBack"), BucketPivot, FVector(60.f, 0.f, -3.f), FVector(120.f, 100.f, 6.f), Steel));
-	MachineBoxParts.Add(AddPart(TEXT("BucketTop"), BucketPivot, FVector(3.f, 0.f, -30.f), FVector(6.f, 100.f, 60.f), Steel));
-	MachineBoxParts.Add(AddPart(TEXT("BucketSideLeft"), BucketPivot, FVector(55.f, -48.f, -28.f), FVector(110.f, 4.f, 56.f), Steel));
-	MachineBoxParts.Add(AddPart(TEXT("BucketSideRight"), BucketPivot, FVector(55.f, 48.f, -28.f), FVector(110.f, 4.f, 56.f), Steel));
+	MachineBoxParts.Add(AddPart(TEXT("BucketBack"), BucketPivot, FVector(70.f, 0.f, -3.f), FVector(140.f, 105.f, 6.f), Steel));
+	MachineBoxParts.Add(AddPart(TEXT("BucketTop"), BucketPivot, FVector(3.f, 0.f, -32.f), FVector(6.f, 105.f, 64.f), Steel));
+	MachineBoxParts.Add(AddPart(TEXT("BucketSideLeft"), BucketPivot, FVector(62.f, -51.f, -30.f), FVector(124.f, 4.f, 60.f), Steel));
+	MachineBoxParts.Add(AddPart(TEXT("BucketSideRight"), BucketPivot, FVector(62.f, 51.f, -30.f), FVector(124.f, 4.f, 60.f), Steel));
 	for (int32 Tooth = 0; Tooth < 4; ++Tooth)
 	{
 		MachineBoxParts.Add(AddPart(*FString::Printf(TEXT("BucketTooth%d"), Tooth), BucketPivot,
-			FVector(122.f, -36.f + Tooth * 24.f, -6.f), FVector(12.f, 8.f, 8.f), DarkGrey));
+			FVector(146.f, -36.f + Tooth * 24.f, -9.f), FVector(12.f, 8.f, 8.f), DarkGrey));
 	}
 
 	BucketTip = CreateDefaultSubobject<USceneComponent>(TEXT("BucketTip"));
 	BucketTip->SetupAttachment(BucketPivot);
-	BucketTip->SetRelativeLocation(FVector(125.f, 0.f, -6.f));
+	BucketTip->SetRelativeLocation(FVector(150.f, 0.f, -9.f));
 
 	BucketCavity = CreateDefaultSubobject<USceneComponent>(TEXT("BucketCavity"));
 	BucketCavity->SetupAttachment(BucketPivot);
-	BucketCavity->SetRelativeLocation(FVector(55.f, 0.f, -28.f));
+	BucketCavity->SetRelativeLocation(FVector(59.f, 0.f, -30.f));
 
 	// Generated body meshes; each mesh's origin is the component it hangs on.
 	UndercarriageMesh = AddMachineMesh(TEXT("UndercarriageMesh"), ExcaMachine::UndercarriagePath, Undercarriage);
