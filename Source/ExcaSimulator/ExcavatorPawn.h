@@ -123,6 +123,7 @@ private:
 	UStaticMeshComponent* AddCabMesh(FName Name, const TCHAR* AssetPath, const FVector& CabLocation);
 	UStaticMeshComponent* AddMachineMesh(FName Name, const TCHAR* AssetPath, USceneComponent* Parent);
 	USceneComponent* GetLink(uint8 Link) const;
+	FVector UpdateBucketLinkage();
 	void UpdateCylinders();
 	void RecenterSeat();
 	ADigTerrain* GetTerrain();
@@ -194,6 +195,13 @@ private:
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> BucketMesh;
+
+	// Bucket linkage, placed every frame by UpdateBucketLinkage().
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> GuideLinkMesh;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> PushLinkMesh;
 
 	// Hydraulic cylinders, one barrel and one rod per entry of
 	// ExcaMachine::Cylinders, re-aimed between their pins every frame.

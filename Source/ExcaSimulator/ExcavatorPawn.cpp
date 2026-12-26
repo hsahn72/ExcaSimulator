@@ -27,7 +27,7 @@
 namespace
 {
 	constexpr float GroundOffset = 45.f;     // Undercarriage half height.
-	constexpr float TrackGauge = 220.f;      // Also passed to the physics model.
+	constexpr float TrackGauge = 239.f;      // Also passed to the physics model.
 	constexpr float TrackHalfLength = 200.f;
 	constexpr float BoomLength = 570.f;
 	constexpr float ArmLength = 290.f;
@@ -57,8 +57,8 @@ AExcavatorPawn::AExcavatorPawn()
 	Undercarriage->SetCollisionProfileName(UCollisionProfile::BlockAllDynamic_ProfileName);
 	RootComponent = Undercarriage;
 
-	MachineBoxParts.Add(AddPart(TEXT("TrackLeft"), Undercarriage, FVector(0.f, -110.f, 0.f), FVector(450.f, 60.f, 90.f), DarkGrey));
-	MachineBoxParts.Add(AddPart(TEXT("TrackRight"), Undercarriage, FVector(0.f, 110.f, 0.f), FVector(450.f, 60.f, 90.f), DarkGrey));
+	MachineBoxParts.Add(AddPart(TEXT("TrackLeft"), Undercarriage, FVector(0.f, -TrackGauge * 0.5f, 0.f), FVector(445.f, 60.f, 90.f), DarkGrey));
+	MachineBoxParts.Add(AddPart(TEXT("TrackRight"), Undercarriage, FVector(0.f, TrackGauge * 0.5f, 0.f), FVector(445.f, 60.f, 90.f), DarkGrey));
 	MachineBoxParts.Add(AddPart(TEXT("Frame"), Undercarriage, FVector(0.f, 0.f, 10.f), FVector(300.f, 160.f, 50.f), MidGrey));
 
 	// Upper structure. Pivot sits 1 m above the ground.
@@ -85,11 +85,11 @@ AExcavatorPawn::AExcavatorPawn()
 	TravelLeverLeft = AddCabMesh(TEXT("TravelLeverLeft"), ExcaCab::TravelLeverLeftPath, ExcaCab::TravelLeverLeftPivot);
 	TravelLeverRight = AddCabMesh(TEXT("TravelLeverRight"), ExcaCab::TravelLeverRightPath, ExcaCab::TravelLeverRightPivot);
 
-	CabBoxParts.Add(AddPart(TEXT("CabRoof"), SwingPivot, FVector(55.f, -77.f, 200.f), FVector(150.f, 95.f, 8.f), Yellow));
-	CabBoxParts.Add(AddPart(TEXT("CabBack"), SwingPivot, FVector(-20.f, -77.f, 110.f), FVector(6.f, 95.f, 180.f), Yellow));
-	CabBoxParts.Add(AddPart(TEXT("CabPostLeft"), SwingPivot, FVector(128.f, -122.f, 110.f), FVector(5.f, 5.f, 180.f), DarkGrey));
-	CabBoxParts.Add(AddPart(TEXT("CabPostRight"), SwingPivot, FVector(128.f, -32.f, 110.f), FVector(5.f, 5.f, 180.f), DarkGrey));
-	CabBoxParts.Add(AddPart(TEXT("Seat"), SwingPivot, FVector(-5.f, -77.f, 45.f), FVector(45.f, 50.f, 50.f), DarkGrey));
+	CabBoxParts.Add(AddPart(TEXT("CabRoof"), SwingPivot, FVector(55.f, -92.f, 200.f), FVector(150.f, 95.f, 8.f), Yellow));
+	CabBoxParts.Add(AddPart(TEXT("CabBack"), SwingPivot, FVector(-20.f, -92.f, 110.f), FVector(6.f, 95.f, 180.f), Yellow));
+	CabBoxParts.Add(AddPart(TEXT("CabPostLeft"), SwingPivot, FVector(128.f, -137.f, 110.f), FVector(5.f, 5.f, 180.f), DarkGrey));
+	CabBoxParts.Add(AddPart(TEXT("CabPostRight"), SwingPivot, FVector(128.f, -47.f, 110.f), FVector(5.f, 5.f, 180.f), DarkGrey));
+	CabBoxParts.Add(AddPart(TEXT("Seat"), SwingPivot, FVector(-5.f, -92.f, 45.f), FVector(45.f, 50.f, 50.f), DarkGrey));
 
 	SeatEyeLocation = ExcaCab::OriginInSwing + ExcaCab::EyeLocation;
 	VROrigin = CreateDefaultSubobject<USceneComponent>(TEXT("VROrigin"));
@@ -103,7 +103,7 @@ AExcavatorPawn::AExcavatorPawn()
 	// Front attachment: boom -> arm -> bucket, each pitching about its pivot.
 	BoomPivot = CreateDefaultSubobject<USceneComponent>(TEXT("BoomPivot"));
 	BoomPivot->SetupAttachment(SwingPivot);
-	BoomPivot->SetRelativeLocation(FVector(110.f, 30.f, 50.f));
+	BoomPivot->SetRelativeLocation(FVector(110.f, 0.f, 50.f));    // On the centre line.
 	MachineBoxParts.Add(AddPart(TEXT("Boom"), BoomPivot, FVector(BoomLength * 0.5f, 0.f, 0.f), FVector(BoomLength, 50.f, 60.f), Yellow));
 
 	ArmPivot = CreateDefaultSubobject<USceneComponent>(TEXT("ArmPivot"));
@@ -139,6 +139,8 @@ AExcavatorPawn::AExcavatorPawn()
 	BoomMesh = AddMachineMesh(TEXT("BoomMesh"), ExcaMachine::BoomPath, BoomPivot);
 	ArmMesh = AddMachineMesh(TEXT("ArmMesh"), ExcaMachine::ArmPath, ArmPivot);
 	BucketMesh = AddMachineMesh(TEXT("BucketMesh"), ExcaMachine::BucketPath, BucketPivot);
+	GuideLinkMesh = AddMachineMesh(TEXT("GuideLinkMesh"), ExcaMachine::GuideLinkPath, ArmPivot);
+	PushLinkMesh = AddMachineMesh(TEXT("PushLinkMesh"), ExcaMachine::PushLinkPath, ArmPivot);
 	for (const ExcaMachine::FCylinder& Cyl : ExcaMachine::Cylinders)
 	{
 		CylinderBarrels.Add(AddMachineMesh(*FString::Printf(TEXT("%sBarrel"), Cyl.Name), Cyl.BarrelPath, SwingPivot));
@@ -197,8 +199,36 @@ USceneComponent* AExcavatorPawn::GetLink(uint8 Link) const
 	}
 }
 
+FVector AExcavatorPawn::UpdateBucketLinkage()
+{
+	// Four-bar in the arm's X-Z plane: the guide link turns on the arm, the
+	// push link on the bucket, and they meet at the bucket cylinder's rod eye.
+	// Same solution as linkage_joint() in Tools/Blender/build_machine.py.
+	const FVector Guide = ExcaMachine::GuidePin;
+	const FVector Link = ArmPivot->GetComponentTransform().InverseTransformPosition(
+		BucketPivot->GetComponentTransform().TransformPosition(ExcaMachine::LinkPin));
+	const float Dx = Link.X - Guide.X;
+	const float Dz = Link.Z - Guide.Z;
+	const float D = FMath::Max(FMath::Sqrt(Dx * Dx + Dz * Dz), KINDA_SMALL_NUMBER);
+	const float G = ExcaMachine::GuideLinkLength;
+	const float P = ExcaMachine::PushLinkLength;
+	const float A = (G * G - P * P + D * D) / (2.f * D);
+	const float H = FMath::Sqrt(FMath::Max(G * G - A * A, 0.f));   // 0 if out of reach: links in line
+	const FVector Joint(Guide.X + (A * Dx - H * Dz) / D, 0.f, Guide.Z + (A * Dz + H * Dx) / D);
+
+	auto PitchTo = [](const FVector& From, const FVector& To)
+	{
+		return FRotator(FMath::RadiansToDegrees(FMath::Atan2(To.Z - From.Z, To.X - From.X)), 0.f, 0.f);
+	};
+	GuideLinkMesh->SetRelativeLocationAndRotation(Guide, PitchTo(Guide, Joint));
+	PushLinkMesh->SetRelativeLocationAndRotation(FVector(Link.X, 0.f, Link.Z), PitchTo(Link, Joint));
+	return Joint;
+}
+
 void AExcavatorPawn::UpdateCylinders()
 {
+	const FVector LinkageJoint = ArmPivot->GetComponentTransform().TransformPosition(UpdateBucketLinkage());
+
 	// Every pin axis is parallel to the swing frame's Y, so each cylinder
 	// lies in a plane of constant Y there: aim X from pin to pin, keep Y.
 	const FTransform& Swing = SwingPivot->GetComponentTransform();
@@ -207,8 +237,9 @@ void AExcavatorPawn::UpdateCylinders()
 		const ExcaMachine::FCylinder& Cyl = ExcaMachine::Cylinders[i];
 		const FVector Base = Swing.InverseTransformPosition(
 			GetLink(static_cast<uint8>(Cyl.BaseLink))->GetComponentTransform().TransformPosition(Cyl.BasePin));
-		const FVector RodEnd = Swing.InverseTransformPosition(
-			GetLink(static_cast<uint8>(Cyl.RodLink))->GetComponentTransform().TransformPosition(Cyl.RodPin));
+		const FVector RodEnd = Swing.InverseTransformPosition(Cyl.RodLink == ExcaMachine::ELink::Linkage
+			? LinkageJoint
+			: GetLink(static_cast<uint8>(Cyl.RodLink))->GetComponentTransform().TransformPosition(Cyl.RodPin));
 		const FRotator Aim = FRotationMatrix::MakeFromXY(RodEnd - Base, FVector::YAxisVector).Rotator();
 		CylinderBarrels[i]->SetRelativeLocationAndRotation(Base, Aim);
 		CylinderRods[i]->SetRelativeLocationAndRotation(RodEnd, Aim);

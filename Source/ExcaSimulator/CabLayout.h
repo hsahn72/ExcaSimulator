@@ -8,7 +8,7 @@
 namespace ExcaCab
 {
 	// Cab frame origin in the pawn's SwingPivot frame.
-	inline const FVector OriginInSwing = FVector(39.0f, -77.0f, 20.0f);
+	inline const FVector OriginInSwing = FVector(39.0f, -92.0f, 20.0f);
 
 	// Operator eye point, cab frame.
 	inline const FVector EyeLocation = FVector(-31.2f, 0.0f, 121.0f);

@@ -39,7 +39,7 @@ from mathutils import Matrix, Vector
 # Layout (Unreal cm, cab frame)
 # ---------------------------------------------------------------------------
 
-CAB_ORIGIN_IN_SWING = (39.0, -77.0, 20.0)  # cab floor centre, in the pawn's SwingPivot frame
+CAB_ORIGIN_IN_SWING = (39.0, -92.0, 20.0)  # cab floor centre (left side flush with the 1400 mm upper half width), in the pawn's SwingPivot frame
 
 # Shell outlines are traced from a side photo of a Cat 320 cab (left side,
 # roughly square on). Photo pixels were scaled so the cab is 180 cm from

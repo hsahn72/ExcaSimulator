@@ -19,7 +19,8 @@ CAB_MESHES = [
     "SM_TravelLeverLeft",
     "SM_TravelLeverRight",
 ]
-MACHINE_MESHES = ["SM_Undercarriage", "SM_Upper", "SM_Boom", "SM_Arm", "SM_Bucket"] + [
+MACHINE_MESHES = ["SM_Undercarriage", "SM_Upper", "SM_Boom", "SM_Arm", "SM_Bucket", "SM_GuideLink",
+                  "SM_PushLink"] + [
     "SM_{}{}".format(c, part)
     for c in ("BoomCylLeft", "BoomCylRight", "ArmCyl", "BucketCyl")
     for part in ("Barrel", "Rod")

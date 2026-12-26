@@ -86,9 +86,12 @@ blender --background --python Tools/Blender/build_cab.py -- --repo . --preview
 
 하부체(트랙, 스프로킷, 아이들러, 롤러, 선회 베어링), 상부체(선회 프레임, 엔진 후드, 카운터웨이트, 연료/공구함, 붐 풋), 붐, 암, 버켓, 유압 실린더 4개는 `Tools/Blender/build_machine.py`가 만듭니다. FBX 파일은 `Art/Machine/`에 있고, 관절 위치와 실린더 핀은 `Source/ExcaSimulator/MachineLayout.h`에 같이 써집니다.
 
-1. 운전석과 같은 `Tools/UE/import_cab.py`를 실행하면 메시 13개가 `/Game/Excavator/Machine`에 함께 만들어집니다.
+1. 운전석과 같은 `Tools/UE/import_cab.py`를 실행하면 메시 15개가 `/Game/Excavator/Machine`에 함께 만들어집니다.
 2. Play를 누르면 상자 본체 대신 새 본체가 보입니다. 실린더는 매 프레임 두 핀 사이로 다시 맞춰지므로, 붐/암/버켓을 움직이면 로드가 늘었다 줄었다 합니다.
 3. 상자 본체는 보이지 않는 충돌체로 그대로 남습니다.
+4. 버켓은 암 끝 핀에 걸려 있고, 버켓 실린더는 가이드 링크(암 쪽)와 푸시 링크(버켓 쪽)가 만나는 점을 밀어 버켓을 돌립니다. 링크 위치는 매 프레임 4절 링크로 계산됩니다.
+
+주요 치수는 Doosan DX225LC 운전자 매뉴얼의 General Dimensions 표(5.7 m 붐, 2.9 m 암)를 따릅니다: 트랙 게이지 2390, 슈 600, 텀블러 거리 3650, 트랙 길이 4445, 후방 선회 반경 2750, 상부체 폭 좌 1400 / 우 1310 mm. 붐은 선회 중심선 위에 있습니다. 링크 치수는 매뉴얼 측면도에서 잰 값이라 수 cm 오차가 있을 수 있습니다.
 
 ```
 blender --background --python Tools/Blender/build_machine.py -- --repo .

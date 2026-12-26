@@ -14,7 +14,7 @@ struct FKinematicExcavatorParams
 
 	// Track speed at full stick, cm/s.
 	float TravelSpeed = 150.f;
-	float TrackGauge = 220.f;
+	float TrackGauge = 239.f;
 
 	// How quickly rates reach the command; lower feels heavier.
 	float HydraulicResponse = 5.f;
