@@ -21,7 +21,9 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/SpringArmComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "UObject/ConstructorHelpers.h"
 
 namespace
@@ -99,6 +101,22 @@ AExcavatorPawn::AExcavatorPawn()
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(VROrigin);
 	Camera->bLockToHmd = true;
+
+	// Desktop orbit view. Its rotation is set in world space every frame
+	// (UpdateDesktopCamera), so it follows the upper without rolling.
+	OrbitArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("OrbitArm"));
+	OrbitArm->SetupAttachment(Undercarriage);
+	OrbitArm->SetRelativeLocation(FVector(0.f, 0.f, 250.f));
+	OrbitArm->SetUsingAbsoluteRotation(true);
+	OrbitArm->TargetArmLength = OrbitDistance;
+	OrbitArm->bDoCollisionTest = true;
+	OrbitArm->ProbeSize = 20.f;
+	OrbitArm->bEnableCameraLag = true;
+	OrbitArm->CameraLagSpeed = 12.f;
+
+	OrbitCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("OrbitCamera"));
+	OrbitCamera->SetupAttachment(OrbitArm, USpringArmComponent::SocketName);
+	OrbitCamera->SetAutoActivate(false);
 
 	// Front attachment: boom -> arm -> bucket, each pitching about its pivot.
 	BoomPivot = CreateDefaultSubobject<USceneComponent>(TEXT("BoomPivot"));
@@ -283,6 +301,60 @@ void AExcavatorPawn::BeginPlay()
 	ApplyPose(InitialPose);
 	UpdateCylinders();
 	bHasPrevTip = false;
+
+	// VR Preview / -vr turns the headset on before play starts; otherwise run
+	// on the monitor with mouse look and the HUD.
+	bDesktopMode = !UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled();
+	if (bDesktopMode)
+	{
+		RecenterTimer = 0.f;
+		Camera->bLockToHmd = false;
+		Camera->SetFieldOfView(CabFieldOfView);
+		OrbitCamera->SetFieldOfView(OrbitFieldOfView);
+		OrbitArm->TargetArmLength = OrbitDistance;
+	}
+	SetViewMode(EExcaView::Cab);
+	UpdateDesktopCamera(0.f);
+}
+
+void AExcavatorPawn::SetViewMode(EExcaView NewView)
+{
+	ViewMode = bDesktopMode ? NewView : EExcaView::Cab;
+	// The view target uses the first active camera component it finds.
+	Camera->SetActive(ViewMode == EExcaView::Cab);
+	OrbitCamera->SetActive(ViewMode == EExcaView::Orbit);
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		PC->SetViewTarget(this);
+	}
+}
+
+void AExcavatorPawn::UpdateDesktopCamera(float DeltaSeconds)
+{
+	if (!bDesktopMode)
+	{
+		return;
+	}
+	const FVector2D Delta = ReadAxis2D(Look) * MouseSensitivity;
+	if (ViewMode == EExcaView::Cab)
+	{
+		// Head turn relative to the seat, so the view swings with the upper.
+		CabLookYaw = FMath::Clamp(CabLookYaw + Delta.X, -160.f, 160.f);
+		CabLookPitch = FMath::Clamp(CabLookPitch + Delta.Y, -70.f, 45.f);
+		Camera->SetRelativeRotation(FRotator(CabLookPitch, CabLookYaw, 0.f));
+	}
+	else
+	{
+		OrbitYaw = FMath::UnwindDegrees(OrbitYaw + Delta.X);
+		OrbitPitch = FMath::Clamp(OrbitPitch + Delta.Y, -80.f, 5.f);
+		const float ZoomIn = ReadAxis(Zoom);
+		if (!FMath::IsNearlyZero(ZoomIn))
+		{
+			OrbitDistance = FMath::Clamp(OrbitDistance * FMath::Pow(0.9f, ZoomIn), OrbitDistanceLimits.X, OrbitDistanceLimits.Y);
+			OrbitArm->TargetArmLength = OrbitDistance;
+		}
+		OrbitArm->SetWorldRotation(FRotator(OrbitPitch, SwingPivot->GetComponentRotation().Yaw + OrbitYaw, 0.f));
+	}
 }
 
 FExcavatorPhysicsState AExcavatorPawn::GetPhysicsState() const
@@ -333,6 +405,13 @@ void AExcavatorPawn::CreateInputAssets()
 	TravelHold = MakeAction(TEXT("TravelHold"));
 	Recenter = MakeAction(TEXT("Recenter"));
 	ResetLevel = MakeAction(TEXT("ResetLevel"));
+	FineControl = MakeAction(TEXT("FineControl"));
+	Zoom = MakeAction(TEXT("Zoom"));
+	ToggleView = MakeAction(TEXT("ToggleView"));
+	ToggleHelp = MakeAction(TEXT("ToggleHelp"));
+	Quit = MakeAction(TEXT("Quit"));
+	Look = NewObject<UInputAction>(this, TEXT("Look"));
+	Look->ValueType = EInputActionValueType::Axis2D;
 
 	auto Stick = [this](UInputAction* Action, const FKey& Key)
 	{
@@ -380,6 +459,24 @@ void AExcavatorPawn::CreateInputAssets()
 	Button(ResetLevel, EKeys::OculusTouch_Right_B_Click);
 	Button(ResetLevel, EKeys::Gamepad_Special_Left);
 	Button(ResetLevel, EKeys::BackSpace);
+
+	// Desktop: mouse look, camera switch, fine control, HUD help.
+	Mapping->MapKey(Look, EKeys::Mouse2D);
+	Button(Zoom, EKeys::MouseWheelAxis);
+	Button(Zoom, EKeys::PageUp);
+	Button(Zoom, EKeys::PageDown, true);
+
+	Button(FineControl, EKeys::LeftControl);
+	Button(FineControl, EKeys::Gamepad_RightShoulder);
+
+	Button(ToggleView, EKeys::C);
+	Button(ToggleView, EKeys::Gamepad_FaceButton_Right);
+	Button(Recenter, EKeys::MiddleMouseButton);
+
+	Button(ToggleHelp, EKeys::H);
+	Button(ToggleHelp, EKeys::Gamepad_Special_Right);
+
+	Button(Quit, EKeys::Escape);
 }
 
 void AExcavatorPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -393,7 +490,8 @@ void AExcavatorPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 		UE_LOG(LogTemp, Error, TEXT("ExcavatorPawn needs EnhancedInputComponent as the default input component class."));
 		return;
 	}
-	for (UInputAction* Action : { LeftX.Get(), LeftY.Get(), RightX.Get(), RightY.Get(), TravelHold.Get(), Recenter.Get(), ResetLevel.Get() })
+	for (UInputAction* Action : { LeftX.Get(), LeftY.Get(), RightX.Get(), RightY.Get(), TravelHold.Get(), Recenter.Get(), ResetLevel.Get(),
+		FineControl.Get(), Look.Get(), Zoom.Get(), ToggleView.Get(), ToggleHelp.Get(), Quit.Get() })
 	{
 		Input->BindActionValue(Action);
 	}
@@ -419,6 +517,20 @@ float AExcavatorPawn::ReadAxis(const UInputAction* Action) const
 	return Input && Action ? Input->GetBoundActionValue(Action).Get<float>() : 0.f;
 }
 
+FVector2D AExcavatorPawn::ReadAxis2D(const UInputAction* Action) const
+{
+	const UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(InputComponent);
+	return Input && Action ? Input->GetBoundActionValue(Action).Get<FVector2D>() : FVector2D::ZeroVector;
+}
+
+bool AExcavatorPawn::WasPressed(const UInputAction* Action, bool& bWasDown) const
+{
+	const bool bDown = ReadAxis(Action) > 0.5f;
+	const bool bPressed = bDown && !bWasDown;
+	bWasDown = bDown;
+	return bPressed;
+}
+
 void AExcavatorPawn::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -428,18 +540,24 @@ void AExcavatorPawn::Tick(float DeltaSeconds)
 	const float RX = FMath::Clamp(ReadAxis(RightX), -1.f, 1.f);
 	const float RY = FMath::Clamp(ReadAxis(RightY), -1.f, 1.f);
 
+	LeftStick = FVector2D(LX, LY);
+	RightStick = FVector2D(RX, RY);
+	bTravelMode = ReadAxis(TravelHold) > 0.5f;
+	bFineControl = ReadAxis(FineControl) > 0.5f;
+	const float Scale = bFineControl ? FineControlScale : 1.f;
+
 	FExcavatorCommand Command;
-	if (ReadAxis(TravelHold) > 0.5f)
+	if (bTravelMode)
 	{
-		Command.LeftTrack = LY;
-		Command.RightTrack = RY;
+		Command.LeftTrack = LY * Scale;
+		Command.RightTrack = RY * Scale;
 	}
 	else
 	{
-		Command.Swing = LX;
-		Command.Boom = -RY;
-		Command.Arm = LY;
-		Command.Bucket = RX;
+		Command.Swing = LX * Scale;
+		Command.Boom = -RY * Scale;
+		Command.Arm = LY * Scale;
+		Command.Bucket = RX * Scale;
 	}
 
 	// The model still holds the soil probe measured at the end of last frame.
@@ -450,10 +568,11 @@ void AExcavatorPawn::Tick(float DeltaSeconds)
 
 	ApplyPose(PhysicsState.Joints);
 	UpdateCylinders();
-	UpdateCabControls(DeltaSeconds, LX, LY, RX, RY, ReadAxis(TravelHold) > 0.5f);
+	UpdateCabControls(DeltaSeconds, LX, LY, RX, RY, bTravelMode);
 	UpdateTravel(DeltaSeconds, PhysicsState);
 	UpdateDigging(DeltaSeconds);
 	UpdateButtons();
+	UpdateDesktopCamera(DeltaSeconds);
 
 	if (bApplySeatOffset)
 	{
@@ -585,6 +704,7 @@ void AExcavatorPawn::SendSoilProbe(float DeltaSeconds, const ADigTerrain* T)
 	Probe.CutDepth = FMath::Max(0.f, Probe.SoilSurfaceZ - Probe.TipLocation.Z);
 	Probe.BucketLoadCm3 = BucketLoad;
 	Probe.bInSoil = T && Probe.CutDepth > 0.f && T->IsInside(FVector2D(Probe.TipLocation));
+	TipHeightAboveGround = Probe.TipLocation.Z - Probe.SoilSurfaceZ;
 	Physics->SetSoilProbe(Probe);
 
 	PrevTipLocation = Probe.TipLocation;
@@ -606,6 +726,20 @@ void AExcavatorPawn::UpdateButtons()
 		UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this, true)));
 	}
 	bResetWasDown = bResetDown;
+
+	if (WasPressed(ToggleView, bToggleViewWasDown))
+	{
+		SetViewMode(ViewMode == EExcaView::Cab ? EExcaView::Orbit : EExcaView::Cab);
+	}
+	if (WasPressed(ToggleHelp, bToggleHelpWasDown))
+	{
+		bShowHelp = !bShowHelp;
+	}
+	// Esc ends a standalone or packaged run; in the editor it already stops PIE.
+	if (WasPressed(Quit, bQuitWasDown) && GetWorld()->WorldType == EWorldType::Game)
+	{
+		UKismetSystemLibrary::QuitGame(this, Cast<APlayerController>(GetController()), EQuitPreference::Quit, false);
+	}
 }
 
 void AExcavatorPawn::RecenterSeat()
@@ -618,6 +752,10 @@ void AExcavatorPawn::RecenterSeat()
 	else
 	{
 		VROrigin->SetRelativeLocation(SeatEyeLocation);
+		CabLookYaw = 0.f;
+		CabLookPitch = -12.f;
+		OrbitYaw = 35.f;
+		OrbitPitch = -18.f;
 	}
 }
 

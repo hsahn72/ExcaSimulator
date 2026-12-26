@@ -11,6 +11,7 @@ class UCameraComponent;
 class UInputAction;
 class UInputMappingContext;
 class UMaterialInterface;
+class USpringArmComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 class FKinematicExcavatorPhysics;
@@ -22,6 +23,17 @@ class FKinematicExcavatorPhysics;
 //   Left stick  X: swing          Y: arm out (push) / in (pull)
 //   Right stick X: bucket curl (left) / dump (right)   Y: boom down (push) / up (pull)
 // Holding the left grip switches the sticks to the tracks (left Y / right Y).
+//
+// Without a headset the pawn runs in desktop mode: the mouse looks around the
+// cab, C switches to an orbit camera outside the machine, and AExcaHUD draws
+// the gauges. Keyboard and gamepad use the same ISO pattern as the sticks.
+UENUM()
+enum class EExcaView : uint8
+{
+	Cab,
+	Orbit,
+};
+
 UCLASS()
 class EXCASIMULATOR_API AExcavatorPawn : public APawn
 {
@@ -57,10 +69,10 @@ public:
 
 	// Joint limits in degrees, relative to the parent link.
 	UPROPERTY(EditAnywhere, Category = "Excavator|Limits")
-	FVector2D BoomLimits = FVector2D(-25.f, 60.f);
+	FVector2D BoomLimits = FVector2D(-46.f, 62.f);
 
 	UPROPERTY(EditAnywhere, Category = "Excavator|Limits")
-	FVector2D ArmLimits = FVector2D(-155.f, -35.f);
+	FVector2D ArmLimits = FVector2D(-156.f, -30.f);
 
 	UPROPERTY(EditAnywhere, Category = "Excavator|Limits")
 	FVector2D BucketLimits = FVector2D(-160.f, 30.f);
@@ -101,10 +113,41 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Excavator|Cab")
 	float TravelLeverMaxTilt = 15.f;
 
+	// Desktop (no headset) mode.
+	UPROPERTY(EditAnywhere, Category = "Excavator|Desktop")
+	float MouseSensitivity = 0.12f;
+
+	UPROPERTY(EditAnywhere, Category = "Excavator|Desktop")
+	float CabFieldOfView = 95.f;
+
+	UPROPERTY(EditAnywhere, Category = "Excavator|Desktop")
+	float OrbitFieldOfView = 70.f;
+
+	UPROPERTY(EditAnywhere, Category = "Excavator|Desktop")
+	float OrbitDistance = 1700.f;
+
+	UPROPERTY(EditAnywhere, Category = "Excavator|Desktop")
+	FVector2D OrbitDistanceLimits = FVector2D(500.f, 5000.f);
+
+	// Joint speed while the fine-control key (Ctrl / right bumper) is held.
+	UPROPERTY(EditAnywhere, Category = "Excavator|Desktop", meta = (ClampMin = "0.05", ClampMax = "1.0"))
+	float FineControlScale = 0.35f;
+
 	float GetBucketFill() const { return BucketCapacity > 0.f ? BucketLoad / BucketCapacity : 0.f; }
 
 	// Latest result of the physics model (joints, travel, bucket force).
 	FExcavatorPhysicsState GetPhysicsState() const;
+
+	// For the HUD.
+	bool IsDesktopMode() const { return bDesktopMode; }
+	EExcaView GetViewMode() const { return ViewMode; }
+	bool IsTravelMode() const { return bTravelMode; }
+	bool IsFineControl() const { return bFineControl; }
+	bool IsHelpVisible() const { return bShowHelp; }
+	FVector2D GetLeftStick() const { return LeftStick; }
+	FVector2D GetRightStick() const { return RightStick; }
+	// Cutting edge height above (+) or below (-) the soil under it, cm.
+	float GetTipHeightAboveGround() const { return TipHeightAboveGround; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -126,6 +169,10 @@ private:
 	FVector UpdateBucketLinkage();
 	void UpdateCylinders();
 	void RecenterSeat();
+	void UpdateDesktopCamera(float DeltaSeconds);
+	void SetViewMode(EExcaView NewView);
+	FVector2D ReadAxis2D(const UInputAction* Action) const;
+	bool WasPressed(const UInputAction* Action, bool& bWasDown) const;
 	ADigTerrain* GetTerrain();
 
 	UPROPERTY(VisibleAnywhere)
@@ -220,6 +267,13 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UCameraComponent> Camera;
 
+	// Desktop orbit camera, centred on the machine and turning with the upper.
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<USpringArmComponent> OrbitArm;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UCameraComponent> OrbitCamera;
+
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> CubeMesh;
 
@@ -256,6 +310,24 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> ResetLevel;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> FineControl;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> Look;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> Zoom;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> ToggleView;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> ToggleHelp;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> Quit;
+
 	TWeakObjectPtr<ADigTerrain> Terrain;
 	FVector BucketSoilScale = FVector::OneVector;
 
@@ -272,4 +344,20 @@ private:
 	bool bApplySeatOffset = false;
 	bool bRecenterWasDown = false;
 	bool bResetWasDown = false;
+	bool bToggleViewWasDown = false;
+	bool bToggleHelpWasDown = false;
+	bool bQuitWasDown = false;
+
+	bool bDesktopMode = true;
+	EExcaView ViewMode = EExcaView::Cab;
+	bool bTravelMode = false;
+	bool bFineControl = false;
+	bool bShowHelp = true;
+	FVector2D LeftStick = FVector2D::ZeroVector;
+	FVector2D RightStick = FVector2D::ZeroVector;
+	float TipHeightAboveGround = 0.f;
+	float CabLookYaw = 0.f;
+	float CabLookPitch = -12.f;
+	float OrbitYaw = 35.f;
+	float OrbitPitch = -18.f;
 };
