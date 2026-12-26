@@ -115,23 +115,23 @@ AExcavatorPawn::AExcavatorPawn()
 	BucketPivot = CreateDefaultSubobject<USceneComponent>(TEXT("BucketPivot"));
 	BucketPivot->SetupAttachment(ArmPivot);
 	BucketPivot->SetRelativeLocation(FVector(ArmLength, 0.f, 0.f));
-	MachineBoxParts.Add(AddPart(TEXT("BucketBack"), BucketPivot, FVector(70.f, 0.f, -3.f), FVector(140.f, 105.f, 6.f), Steel));
-	MachineBoxParts.Add(AddPart(TEXT("BucketTop"), BucketPivot, FVector(3.f, 0.f, -32.f), FVector(6.f, 105.f, 64.f), Steel));
-	MachineBoxParts.Add(AddPart(TEXT("BucketSideLeft"), BucketPivot, FVector(62.f, -51.f, -30.f), FVector(124.f, 4.f, 60.f), Steel));
-	MachineBoxParts.Add(AddPart(TEXT("BucketSideRight"), BucketPivot, FVector(62.f, 51.f, -30.f), FVector(124.f, 4.f, 60.f), Steel));
+	MachineBoxParts.Add(AddPart(TEXT("BucketBack"), BucketPivot, FVector(48.f, 0.f, 90.f), FVector(60.f, 105.f, 8.f), Steel));
+	MachineBoxParts.Add(AddPart(TEXT("BucketTop"), BucketPivot, FVector(4.f, 0.f, 42.f), FVector(8.f, 105.f, 64.f), Steel));
+	MachineBoxParts.Add(AddPart(TEXT("BucketSideLeft"), BucketPivot, FVector(70.f, -54.f, 45.f), FVector(140.f, 4.f, 90.f), Steel));
+	MachineBoxParts.Add(AddPart(TEXT("BucketSideRight"), BucketPivot, FVector(70.f, 54.f, 45.f), FVector(140.f, 4.f, 90.f), Steel));
 	for (int32 Tooth = 0; Tooth < 4; ++Tooth)
 	{
 		MachineBoxParts.Add(AddPart(*FString::Printf(TEXT("BucketTooth%d"), Tooth), BucketPivot,
-			FVector(146.f, -36.f + Tooth * 24.f, -9.f), FVector(12.f, 8.f, 8.f), DarkGrey));
+			FVector(142.f, -36.f + Tooth * 24.f, 4.f), FVector(12.f, 8.f, 8.f), DarkGrey));
 	}
 
 	BucketTip = CreateDefaultSubobject<USceneComponent>(TEXT("BucketTip"));
 	BucketTip->SetupAttachment(BucketPivot);
-	BucketTip->SetRelativeLocation(FVector(150.f, 0.f, -9.f));
+	BucketTip->SetRelativeLocation(FVector(149.f, 0.f, 1.f));
 
 	BucketCavity = CreateDefaultSubobject<USceneComponent>(TEXT("BucketCavity"));
 	BucketCavity->SetupAttachment(BucketPivot);
-	BucketCavity->SetRelativeLocation(FVector(59.f, 0.f, -30.f));
+	BucketCavity->SetRelativeLocation(FVector(62.f, 0.f, 45.f));
 
 	// Generated body meshes; each mesh's origin is the component it hangs on.
 	UndercarriageMesh = AddMachineMesh(TEXT("UndercarriageMesh"), ExcaMachine::UndercarriagePath, Undercarriage);
@@ -531,7 +531,7 @@ void AExcavatorPawn::UpdateDigging(float DeltaSeconds)
 		return;
 	}
 
-	// The opening faces the bucket's -Z, so a positive up.Z means it is
+	// The mouth faces the bucket's -Z (the shell bulges toward +Z), so a positive up.Z means it is
 	// tipped toward the ground and the load pours out.
 	const float Tilt = BucketPivot->GetUpVector().Z - 0.15f;
 	if (Tilt > 0.f && (BucketLoad > 0.f || PendingSpill > 0.f))

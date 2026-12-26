@@ -9,7 +9,7 @@ component it hangs on, so each FBX drops straight onto that component:
     SM_Upper          -> SwingPivot (top of the swing bearing)
     SM_Boom           -> BoomPivot   (boom foot pin; arm pin at X BOOM_LENGTH)
     SM_Arm            -> ArmPivot    (boom tip pin; bucket pin at X ARM_LENGTH)
-    SM_Bucket         -> BucketPivot (bucket pin; teeth at X 125, opening down)
+    SM_Bucket         -> BucketPivot (bucket pin; teeth at X 150, opening toward -Z)
     SM_*CylBarrel/Rod -> placed every frame by the pawn between two pins
     SM_GuideLink      -> placed by the pawn at the arm's guide link pin
     SM_PushLink       -> placed by the pawn at the bucket's link pin
@@ -71,7 +71,6 @@ GUIDE_PIN = (245.7, 0.0, 4.6)    # arm frame
 LINK_PIN = (-9.4, 0.0, 45.3)     # bucket frame
 GUIDE_LENGTH = 60.6
 PUSH_LENGTH = 56.1
-BUCKET_SCALE = 1.07              # tooth tips 150 cm from the hinge pin, as in the manual
 # Across the machine: bucket lugs straddle the arm tip boss, the push
 # links sit outside them and the guide links outside those.
 BUCKET_LUG_Y = 29.5
@@ -410,52 +409,60 @@ def build_arm(p):
         p.cylinder((-40, dy, 64), (60, dy, 47), 1.5, "M_Steel", segments=8)
 
 
-def bucket_shell():
-    """Inner face of the bucket wrapper in its side view: from the lip, over
-    the top, round the hinge corner and down the rear wall."""
-    pts = []
-    for i in range(13):
-        t = i / 12
-        a = math.radians(-90 + 180 * t)
-        # Ellipse quarter-ish blend: wide along X, deep along Z.
-        pts.append((60 + 62 * math.cos(a) * (1 - 0.15 * t), -30 + 32 * math.sin(a)))
-    return pts
+# Bucket side view traced from the DX225LC manual (page 57), in the bucket
+# frame: X from the hinge pin to the tooth tips, +Z toward the shell. The
+# mouth runs roughly along X, so the opening faces -Z.
+BUCKET_SHELL = [(146, 2), (134, 18), (109, 44), (81, 79), (70, 88), (60, 94), (48, 95), (35, 90), (22, 81),
+                (10, 71), (3, 60), (0, 45), (3, 25), (10, 10)]
+BUCKET_MOUTH = [(14, 6), (95, 12), (130, 5)]
+
+
+def offset_inward(points, centre, t):
+    out = []
+    for x, z in points:
+        dx, dz = centre[0] - x, centre[1] - z
+        d = math.hypot(dx, dz)
+        out.append((x + dx / d * t, z + dz / d * t))
+    return out
 
 
 def build_bucket(p):
     width = 105.0
-    k = BUCKET_SCALE
-
-    def sc(points):
-        return [(x * k, z * k) for x, z in points]
-
-    # Side view of the wrapper: outer curve and inner curve form a thick band.
-    outer = sc([(122, -6), (110, 4), (80, 10), (45, 9), (15, 4), (-4, -8), (-10, -26), (-6, -48), (4, -62)])
-    inner = sc([(4, -56), (-2, -46), (-4, -27), (2, -11), (18, -1), (46, 3), (80, 4), (108, -1), (120, -8)])
-    band = fillet(outer + inner, [2, 10, 20, 20, 16, 14, 16, 12, 3, 3, 12, 16, 14, 16, 20, 20, 10, 2])
+    centre = (62.0, 45.0)
+    # Wrapper: the shell from the cutting edge round the bottom and back to
+    # the hinge, as a 3 cm band.
+    outer = BUCKET_SHELL
+    inner = offset_inward(outer, centre, 3.0)
+    band = fillet(outer + list(reversed(inner)), [1] + [8] * (len(outer) - 2) + [1, 1] + [6] * (len(inner) - 2) + [1])
     p.profile([band], 'XZ', 0, width, "M_Paint", bevel=0.8)
-    # Side plates fill the profile between the wrapper and the opening.
-    side = fillet(outer, [2, 10, 20, 20, 16, 14, 16, 12, 3])
+    # Side plates: the whole silhouette, shell to mouth.
+    side = fillet(outer + list(reversed(BUCKET_MOUTH)), [2] + [8] * (len(outer) - 2) + [3, 3, 3, 2])
     for sy in (-1, 1):
         p.profile([side], 'XZ', sy * (width / 2 + 1.5), 3, "M_Paint", bevel=0.6)
-        # Side cutter.
-        p.profile([sc([(70, -2), (122, -8), (118, -18), (70, -14)])], 'XZ', sy * (width / 2 + 3.5), 2.5, "M_Wear",
+        # Side cutter along the mouth at the front corner.
+        p.profile([[(96, 11), (130, 5), (128, 22), (104, 30)]], 'XZ', sy * (width / 2 + 3.5), 2.5, "M_Wear",
                   bevel=0.4)
-    # Cutting edge and teeth.
-    p.box((121 * k, 0, -8 * k), (8, width + 2, 4), "M_Wear", bevel=0.8, rot=ue_rotation(pitch=-12))
+    # Cutting edge and teeth, pointing on along the lip.
+    lip = math.degrees(math.atan2(2 - 18, 146 - 134))
+    p.box((132, 0, 8), (12, width + 2, 4), "M_Wear", bevel=0.8, rot=ue_rotation(pitch=lip * 0.5))
     for i in range(5):
         y = -42 + 21 * i
-        p.box((126 * k, y, -8 * k), (10, 10, 8), "M_Wear", bevel=1.5, rot=ue_rotation(pitch=-12))
-        p.cylinder((126 * k + 4, y, -8 * k - 1), (126 * k + 16, y, -8 * k - 3), 4.2, "M_Wear", radius_b=1.3,
-                   segments=10)
-    # Wear strips on the back of the wrapper.
-    for y in (-34.0, 0.0, 34.0):
-        p.box((60 * k, y, 11 * k), (70, 5, 2), "M_Wear", bevel=0.6)
+        p.box((136, y, 6), (12, 10, 9), "M_Wear", bevel=1.5, rot=ue_rotation(pitch=-17))
+        p.cylinder((140, y, 5), (150, y, 1), 4.2, "M_Wear", radius_b=1.3, segments=10)
+    # Wear strips on the underside of the shell.
+    for (x0, z0), (x1, z1) in zip(outer[1:4], outer[2:5]):
+        a = math.degrees(math.atan2(z1 - z0, x1 - x0))
+        for y in (-34.0, 0.0, 34.0):
+            p.box(((x0 + x1) / 2, y, (z0 + z1) / 2 + 1.0), (math.hypot(x1 - x0, z1 - z0) * 0.8, 5, 2), "M_Wear",
+                  bevel=0.6, rot=ue_rotation(pitch=a))
+    # Lifting eye on the back of the shell.
+    p.profile([fillet([(1, 60), (12, 72), (20, 80), (12, 84), (3, 78)], [2, 3, 3, 3, 3])], 'XZ', 0, 5, "M_Paint",
+              bevel=0.6)
     # Hinge and link lugs on the back, either side of the arm tip; the
     # bucket pin and the push link pin both go through them.
     lx, _, lz = LINK_PIN
-    lug = fillet([(-14, -6), (30, 3), (16, 28), (lx + 4, lz + 11), (lx - 10, lz + 6), (-18, 10)],
-                 [3, 4, 10, 9, 9, 6])
+    lug = fillet([(-10, -11), (14, -6), (16, 22), (6, 50), (lx + 2, lz + 12), (lx - 11, lz + 4), (-16, 12)],
+                 [5, 4, 8, 8, 9, 9, 6])
     for sy in (-1, 1):
         p.profile([lug], 'XZ', sy * BUCKET_LUG_Y, 7, "M_Paint", bevel=1.2)
     boss(p, 0, 0, 11, 2 * BUCKET_LUG_Y + 7, material="M_Paint")
