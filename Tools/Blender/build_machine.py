@@ -71,11 +71,12 @@ GUIDE_PIN = (245.7, 0.0, 4.6)    # arm frame
 LINK_PIN = (-9.4, 0.0, 45.3)     # bucket frame
 GUIDE_LENGTH = 60.6
 PUSH_LENGTH = 56.1
-# Across the machine: bucket lugs straddle the arm tip boss, the push
-# links sit outside them and the guide links outside those.
-BUCKET_LUG_Y = 29.5
-PUSH_Y = 35.5
-GUIDE_Y = 40.0
+# Across the machine (arm side plates at +-20): the guide links lie flat
+# against the arm sides, the push links just outside them, and the bucket
+# lugs outside the push links.
+BUCKET_LUG_Y = 31.5
+PUSH_Y = 26.0
+GUIDE_Y = 22.0
 LINK_T = 4.0
 
 # Hydraulic cylinders: base pin on one link, rod pin on the next, both in
@@ -400,9 +401,9 @@ def build_arm(p):
         lug = fillet([(bx - 24, bz - 16), (bx + 24, bz - 20), (bx + 8, bz + 9), (bx - 8, bz + 9)], [2, 2, 8, 8])
         p.profile([lug], 'XZ', dy, 6, "M_Paint", bevel=1.2)
     p.cylinder((bx, -15, bz), (bx, 15, bz), 3.5, "M_Steel", segments=14)
-    # Guide link pin: spacer bosses out to the guide link plates.
+    # Guide link pin boss, flush with the arm side plates.
     gx, _, gz = GUIDE_PIN
-    boss(p, gx, gz, 9, 2 * (GUIDE_Y - 2))
+    boss(p, gx, gz, 9, 2 * (GUIDE_Y - LINK_T / 2))
     # Wear plate under the arm tip and hydraulic lines along the side.
     p.box((L - 40, 0, -20), (60, 36, 2.5), "M_Wear", bevel=0.8, rot=ue_rotation(pitch=5))
     for dy in (-6.0, 6.0):
