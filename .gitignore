@@ -15,3 +15,4 @@ Saved/
 *.VC.opendb
 Plugins/*/Binaries/
 Plugins/*/Intermediate/
+__pycache__/
